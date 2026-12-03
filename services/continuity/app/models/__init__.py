@@ -29,6 +29,11 @@ class Workspace(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     demo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    sandbox: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    avg_request_value_cents: Mapped[Optional[int]] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(Text, default="USD", nullable=False)
+    alert_email: Mapped[Optional[str]] = mapped_column(Text)
 
 
 class Membership(Base):
@@ -138,3 +143,34 @@ class AuditEvent(Base):
     # Column is named "metadata" in SQL; attribute renamed because Declarative reserves it.
     event_metadata: Mapped[dict] = mapped_column("metadata", JSONB, default=dict, nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    # Set by the database trigger (hash chain); never written by the application.
+    seq: Mapped[Optional[int]] = mapped_column(Integer, server_default=None)
+    prev_hash: Mapped[Optional[str]] = mapped_column(Text)
+    hash: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    to_email: Mapped[str] = mapped_column(Text, nullable=False)
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, default="pending", nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_error: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class ProofReport(Base):
+    __tablename__ = "proof_reports"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    scope_type: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
+    report: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    signature: Mapped[str] = mapped_column(Text, nullable=False)
+    key_id: Mapped[str] = mapped_column(Text, nullable=False)

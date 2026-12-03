@@ -3,6 +3,7 @@
 Store: PRIMARY_DATABASE_URL (default: local SQLite file). Never the continuity database.
 Demo fault controls exist only when DEMO_MODE=true and require the adapter bearer secret.
 """
+import asyncio
 import hmac
 import logging
 import os
@@ -47,6 +48,7 @@ demo_faults = Table(
     Column("offline", Boolean, nullable=False, default=False),
     Column("drop_next_response", Boolean, nullable=False, default=False),
     Column("conflict_next", Boolean, nullable=False, default=False),
+    Column("slow_next", Boolean, nullable=False, default=False),
 )
 
 engine: Optional[AsyncEngine] = None
@@ -60,6 +62,11 @@ async def lifespan(app: FastAPI):
     engine = create_async_engine(DATABASE_URL)
     async with engine.begin() as conn:
         await conn.run_sync(metadata.create_all)
+    try:  # stores created before slow_next existed
+        async with engine.begin() as conn:
+            await conn.exec_driver_sql("ALTER TABLE demo_faults ADD COLUMN slow_next BOOLEAN NOT NULL DEFAULT false")
+    except Exception:
+        pass
     yield
     await engine.dispose()
 
@@ -81,7 +88,7 @@ def check_tenant(tenant_key: str) -> None:
 async def _faults(conn, tenant_key: str) -> dict:
     row = (await conn.execute(select(demo_faults).where(demo_faults.c.tenant_key == tenant_key))).mappings().first()
     return dict(row) if row else {"tenant_key": tenant_key, "offline": False, "drop_next_response": False,
-                                  "conflict_next": False}
+                                  "conflict_next": False, "slow_next": False}
 
 
 async def _consume_flag(conn, tenant_key: str, flag: str) -> bool:
@@ -141,6 +148,11 @@ async def receive_intent(body: PrimaryInput):
         if faults["offline"]:
             raise HTTPException(503, detail={"code": "OFFLINE", "message": "primary unavailable (demo fault)"})
         conflict = await _consume_flag(conn, body.tenant_key, "conflict_next")
+        slow = False if conflict else await _consume_flag(conn, body.tenant_key, "slow_next")
+    if slow:
+        # Simulated slow primary: longer than the worker's 8 s timeout. The record still commits below,
+        # so the worker's retry with the same intent ID must be recognised as a duplicate.
+        await asyncio.sleep(10)
     if conflict:
         raise HTTPException(409, detail={"code": "CONFLICT", "message": "simulated business conflict (demo)"})
 
@@ -173,7 +185,7 @@ async def receive_intent(body: PrimaryInput):
 # --- Demo-only controls --------------------------------------------------------------------
 class FaultIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["offline", "restore", "drop_next_response", "conflict_next"]
+    mode: Literal["offline", "restore", "drop_next_response", "conflict_next", "slow_next"]
 
 
 def _demo_guard() -> None:
@@ -188,6 +200,8 @@ def _mode(f: dict) -> str:
         return "drop_next_response"
     if f["conflict_next"]:
         return "conflict_next"
+    if f.get("slow_next"):
+        return "slow_next"
     return "normal"
 
 
@@ -212,12 +226,45 @@ async def demo_fault(tenant_key: str, body: FaultIn):
     check_tenant(tenant_key)
     async with engine.begin() as conn:
         if body.mode == "restore":
-            await _set_faults(conn, tenant_key, offline=False, drop_next_response=False, conflict_next=False)
+            await _set_faults(conn, tenant_key, offline=False, drop_next_response=False, conflict_next=False,
+                              slow_next=False)
         elif body.mode == "offline":
             await _set_faults(conn, tenant_key, offline=True)
         else:
             await _set_faults(conn, tenant_key, **{body.mode: True})
     return await demo_state(tenant_key)
+
+
+class VerifyItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    external_intent_id: uuid.UUID
+    payload_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class VerifyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[VerifyItem] = Field(max_length=10000)
+
+
+@app.post("/internal/v1/demo/{tenant_key}/verify", dependencies=[Depends(authorize), Depends(_demo_guard)])
+async def demo_verify(tenant_key: str, body: VerifyIn):
+    """Proof support: for these intents, how many exist here, duplicates, and stored-hash mismatches."""
+    check_tenant(tenant_key)
+    expected = {i.external_intent_id: i.payload_hash for i in body.items}
+    if not expected:
+        return {"found": 0, "duplicates": 0, "hash_mismatches": 0}
+    found: dict[uuid.UUID, list[str]] = {}
+    ids = list(expected)
+    async with engine.connect() as conn:
+        for i in range(0, len(ids), 500):
+            rows = (await conn.execute(select(primary_requests.c.external_intent_id, primary_requests.c.payload_hash)
+                                       .where((primary_requests.c.tenant_key == tenant_key)
+                                              & (primary_requests.c.external_intent_id.in_(ids[i:i + 500]))))).all()
+            for r in rows:
+                found.setdefault(r.external_intent_id, []).append(r.payload_hash)
+    return {"found": len(found),
+            "duplicates": sum(len(v) - 1 for v in found.values()),
+            "hash_mismatches": sum(1 for k, v in found.items() if any(h != expected[k] for h in v))}
 
 
 if __name__ == "__main__":

@@ -32,6 +32,21 @@ class Settings(BaseSettings):
 
     demo_mode: bool = False
 
+    # Proof reports are signed with Ed25519. If unset, the key is derived from SECRET_KEY (HKDF), so it is
+    # stable across restarts and replicas that share SECRET_KEY. Rotating either rotates the key id.
+    proof_signing_key: str = ""
+
+    # Judge sandbox: isolated synthetic workspaces created on demand.
+    sandbox_enabled: bool = True
+    sandbox_ttl_hours: int = 24
+    sandbox_max_active: int = 200
+    sandbox_per_ip_per_hour: int = 5
+
+    # Email alerts (Resend). Nothing is sent unless both are set; sandbox workspaces never send.
+    resend_api_key: str = ""
+    alert_from_email: str = ""
+    public_app_url: str = "http://localhost:3000"
+
     def require(self) -> None:
         missing = [n for n in ("database_url", "secret_key", "receipt_hmac_secret", "primary_adapter_secret")
                    if not getattr(self, n)]

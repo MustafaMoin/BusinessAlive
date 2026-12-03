@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 export type Health = 'UNKNOWN' | 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'RECOVERING'
 export type IntentStatus = 'PENDING' | 'DELIVERING' | 'RETRY_WAIT' | 'DELIVERED' | 'NEEDS_REVIEW' | 'REVIEWED'
@@ -7,6 +7,7 @@ export type Role = 'owner' | 'operator' | 'viewer'
 export interface Session {
   user_id: string; workspace_id: string; role: Role; csrf_token: string
   email: string; workspace_name: string; workspace_slug: string; demo: boolean
+  sandbox: boolean; expires_at: string | null
 }
 export interface PublicBusiness { name: string; slug: string; health: Health; enabled: boolean; services: string[]; notice_version: string }
 export interface IntakeAck { reference: string; status: IntentStatus; received_at: string; message: string; receipt_token: string }
@@ -23,8 +24,39 @@ export interface Page<T> { items: T[]; next_cursor: string | null }
 export interface Incident { id: string; integration_id: string; status: string; opened_at: string; recovery_cutoff: string | null; closed_at: string | null }
 export interface IncidentDetail { incident: Incident; metrics: Overview; events: { at: string; code: string; description: string }[] }
 export interface AuditRow { id: string; action: string; actor_kind: string; target_type: string; target_id: string | null; correlation_id: string; occurred_at: string }
-export interface DemoState { offline: boolean; primary_count: number | null; mode: string; records: IntentRow[] }
-export type DemoMode = 'offline' | 'restore' | 'drop_next_response' | 'conflict_next'
+export interface DemoState { offline: boolean; primary_count: number | null; mode: string; records: IntentRow[]; worker_crash_armed: boolean }
+export type DemoMode = 'offline' | 'restore' | 'drop_next_response' | 'conflict_next' | 'slow_next' | 'worker_crash_next'
+export interface WorkspaceSettings {
+  name: string; slug: string; demo: boolean; sandbox: boolean; expires_at: string | null
+  avg_request_value_cents: number | null; currency: string; alert_email: string | null; email_provider_configured: boolean
+}
+export interface ProofCheck { id: string; label: string; result: 'pass' | 'fail' | 'not_verifiable' }
+export interface ProofReport {
+  version: number; report_id: string; generated_at: string
+  workspace: { slug: string; name: string; demo: boolean }
+  scope: { type: 'incident' | 'window'; incident_id?: string; incident_status?: string; from: string; to: string }
+  requests: { accepted: number; delivered: number; reviewed_not_delivered: number; still_pending: number; needs_review: number; unaccounted: number; delivery_attempts: number }
+  primary: { verified_by: 'adapter' | 'not_available'; delivered_checked: number; records_found: number | null; duplicate_records: number | null; payload_hash_mismatches: number | null }
+  recovery: Record<string, string | number | null>
+  audit_chain: { events: number; head_seq: number; head_hash: string; intact: boolean }
+  impact: { average_request_value_cents: number | null; currency: string; estimated_value_preserved_cents: number | null; note: string }
+  checks: ProofCheck[]
+  verdict: 'verified' | 'partially_verified' | 'issues_found'
+  signing: { algorithm: string; key_id: string; canonicalization: string }
+}
+export interface ProofOut { id: string; report: ProofReport; signature: string; key_id: string; public_key: string; share_path: string }
+export interface ProofSummary { id: string; created_at: string; scope_type: string; scope_id: string | null; verdict: string; accepted: number; key_id: string }
+export interface ProofVerify { signature_valid: boolean; signed_by_this_server: boolean; report_on_record: boolean; chain_head_on_record: boolean; verdict: string | null; message: string }
+export interface ChainStatus { events: number; head_seq: number; head_hash: string; intact: boolean; problems: Record<string, number> }
+export interface Timeline {
+  start: string; end: string
+  probes: { at: string; healthy: boolean }[]
+  transitions: { at: string; to: string; from: string | null }[]
+  intents: { id: string; created_at: string; acknowledged_at: string | null; reviewed_at: string | null; status: IntentStatus }[]
+  events: { at: string; code: string; description: string }[]
+}
+export interface InboxItem { id: string; kind: string; status: IntentStatus; created_at: string; attempts: number; last_error_code: string | null; customer: Record<string, string | number> }
+export interface NotificationRow { id: string; kind: string; to_email: string; subject: string; status: string; attempts: number; last_error: string | null; created_at: string; sent_at: string | null }
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message) }
@@ -103,6 +135,27 @@ export const api = {
   getAudit: (id: string, cursor?: string) =>
     request<Page<AuditRow>>(`${ws(id)}/audit${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
 
+  async startSandbox() {
+    const s = await request<Session>('/api/v1/sandbox', { method: 'POST' })
+    csrfToken = s.csrf_token
+    return s
+  },
+  getSettings: (id: string) => request<WorkspaceSettings>(`${ws(id)}/settings`),
+  patchSettings: (id: string, body: Record<string, unknown>) =>
+    request<WorkspaceSettings>(`${ws(id)}/settings`, { method: 'PATCH', body: JSON.stringify(body) }, true),
+  createProof: (id: string, body: { incident_id?: string; window?: string }) =>
+    request<ProofOut>(`${ws(id)}/proof`, { method: 'POST', body: JSON.stringify(body) }, true),
+  listProofs: (id: string) => request<ProofSummary[]>(`${ws(id)}/proof`),
+  getProof: (id: string, rid: string) => request<ProofOut>(`${ws(id)}/proof/${rid}`),
+  verifyChain: (id: string) => request<ChainStatus>(`${ws(id)}/audit/verify`),
+  publicProof: (rid: string) => request<ProofOut>(`/api/v1/public/proof/${rid}`, { credentials: 'omit' }),
+  verifyProof: (report: unknown, signature: string) =>
+    request<ProofVerify>('/api/v1/public/proof/verify', { method: 'POST', body: JSON.stringify({ report, signature }), credentials: 'omit' }),
+  getTimeline: (id: string, incidentId: string) => request<Timeline>(`${ws(id)}/incidents/${incidentId}/timeline`),
+  getInbox: (id: string) => request<InboxItem[]>(`${ws(id)}/inbox`),
+  getNotifications: (id: string) => request<NotificationRow[]>(`${ws(id)}/notifications`),
+  demoBurst: (id: string, count: number) =>
+    request<IntentRow[]>(`${ws(id)}/demo/burst`, { method: 'POST', body: JSON.stringify({ count }) }, true),
   getDemo: (id: string) => request<DemoState>(`${ws(id)}/demo`),
   setDemoFault: (id: string, mode: DemoMode) =>
     request<DemoState>(`${ws(id)}/demo/fault`, { method: 'POST', body: JSON.stringify({ mode }) }, true),

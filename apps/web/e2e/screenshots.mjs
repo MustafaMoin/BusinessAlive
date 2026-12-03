@@ -7,6 +7,10 @@ mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
 const shots = [
   ['/', 'landing'], ['/b/northline', 'intake'], ['/app/overview', 'overview'], ['/app/requests', 'requests'],
+  ['/app/requests?tab=inbox', 'inbox'], ['/app/incidents', 'incidents'], ['/app/demo', 'lab'], ['/app/proof', 'proof'],
+  ['/app/settings', 'settings'], ['/verify', 'verify'],
+  // PROOF_ID=<report id> node e2e/screenshots.mjs  adds a filled public verification page
+  ...(process.env.PROOF_ID ? [['/verify/' + process.env.PROOF_ID, 'verify-report']] : []),
 ]
 for (const [w, h, label, mobile] of [[375, 812, 'mobile', true], [1440, 1000, 'desktop', false]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 })

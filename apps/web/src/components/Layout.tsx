@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { SiteFooter, Wordmark } from './Brand'
+
+function timeLeft(iso: string) {
+  const ms = new Date(iso).getTime() - Date.now()
+  if (ms <= 0) return 'expired'
+  const h = Math.floor(ms / 3_600_000)
+  const m = Math.floor((ms % 3_600_000) / 60_000)
+  return h > 0 ? `${h} h ${m} min left` : `${m} min left`
+}
 
 export default function Layout() {
   const { user, logout, canOperate } = useAuth()
@@ -14,11 +22,12 @@ export default function Layout() {
 
   const navItems = [
     { to: '/app/overview', label: 'Continuity studio', show: true },
-    { to: '/app/integrations', label: 'Integrations', show: true },
     { to: '/app/requests', label: 'Request ledger', show: true },
     { to: '/app/incidents', label: 'Incidents', show: true },
-    { to: '/app/audit', label: 'Audit trail', show: canOperate },
+    { to: '/app/proof', label: 'Proof', show: true },
     { to: '/app/demo', label: 'Recovery lab', show: !!user?.demo && canOperate },
+    { to: '/app/integrations', label: 'Integrations', show: true },
+    { to: '/app/audit', label: 'Audit trail', show: canOperate },
     { to: '/app/settings', label: 'Settings', show: true },
   ].filter((i) => i.show)
 
@@ -53,7 +62,7 @@ export default function Layout() {
             <div id="ws-menu" className="modal" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 8,
               minWidth: 240, padding: 8, zIndex: 100, border: '1px solid var(--color-border)' }}>
               <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)' }}>
-                <div style={{ fontWeight: 500 }}>{user?.email}</div>
+                <div style={{ fontWeight: 500, wordBreak: 'break-all' }}>{user?.sandbox ? 'Sandbox owner' : user?.email}</div>
                 <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{user?.workspace_name} · {user?.role}</div>
               </div>
               <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--color-danger)' }}
@@ -65,11 +74,16 @@ export default function Layout() {
         </div>
       </header>
       <main className="main" id="main" tabIndex={-1}>
-        {user?.demo && (
+        {user?.sandbox && user.expires_at ? (
+          <div className="sandbox-strip" role="note">
+            <span><strong>YOUR PRIVATE SANDBOX</strong> · synthetic data · real backend · {timeLeft(user.expires_at)}</span>
+            <Link to="/app/demo">Open the guided Recovery Lab →</Link>
+          </div>
+        ) : user?.demo ? (
           <div className="demo-strip" role="note">
             <strong>DEMO WORKSPACE</strong> · Synthetic data · Live backend
           </div>
-        )}
+        ) : null}
         <div className="container main-content">
           <Outlet />
         </div>

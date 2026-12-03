@@ -27,8 +27,11 @@ async def _session_out(db: AsyncSession, session: Session) -> SessionOut:
     if row is None:
         raise ApiError(403, "NO_WORKSPACE", "This account has no workspace")
     user, ws, role = row
+    if ws.sandbox and ws.expires_at and ws.expires_at <= datetime.now(timezone.utc):
+        raise ApiError(410, "SANDBOX_EXPIRED", "This sandbox has expired. Start a new one from the home page.")
     return SessionOut(user_id=user.id, workspace_id=ws.id, role=role, csrf_token=csrf_for(session.token_hash),
-                      email=user.email, workspace_name=ws.name, workspace_slug=ws.slug, demo=ws.demo)
+                      email=user.email, workspace_name=ws.name, workspace_slug=ws.slug, demo=ws.demo,
+                      sandbox=ws.sandbox, expires_at=ws.expires_at)
 
 
 @router.post("/login", response_model=SessionOut)

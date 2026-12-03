@@ -73,9 +73,12 @@ Public form: `http://localhost:3000/b/northline`. Recovery Lab (owner/operator):
 ## Tests and measurements
 ```powershell
 pip install pytest pytest-asyncio hypothesis aiosqlite pyyaml
-python -m pytest -v                        # backend: property + integration (~11 min on a remote DB)
+docker compose --env-file .env.docker --profile test up -d test-db   # throwaway local test database
+$env:TEST_DATABASE_URL='postgresql+asyncpg://test:test@127.0.0.1:55433/test'
+python -m pytest -v                        # backend: property + integration (~2 min on the local test-db)
 cd apps/web; npx playwright test; cd ../.. # browser: axe + 360/768/1440 + keyboard + flows (needs stack running, uses installed Chrome)
-python scripts/smoke.py                    # live outage → recovery walkthrough
+python scripts/smoke.py                    # live outage → recovery walkthrough (seeded northline workspace)
+python scripts/smoke_lab.py                # sandbox → outage → recovery → signed proof → public verify (no seed needed)
 python scripts/bench.py intake             # NFR-03 (start the API with $env:INTAKE_RATE_PER_MINUTE='5000')
 python scripts/bench.py recovery           # NFR-05 (uses its own synthetic "bench" workspace)
 python scripts/openapi_diff.py             # runtime API vs contracts/openapi.yaml
@@ -85,8 +88,15 @@ Property tests need nothing external. Integration tests read `DATABASE_URL` from
 Results from the last run are in `docs/evidence-*`.
 
 ## Routes
-Public: `/`, `/login`, `/docs`, `/b/:slug`, `/receipt`. Signed in: `/app/overview`, `/app/integrations`,
-`/app/requests`, `/app/incidents`, `/app/audit`, `/app/demo`, `/app/settings`.
+Public: `/`, `/login`, `/docs`, `/b/:slug`, `/receipt`, `/verify`, `/verify/:reportId`. Signed in: `/app/overview`,
+`/app/integrations`, `/app/requests` (`?tab=inbox` for the outage inbox), `/app/incidents`, `/app/incidents/:id` (time machine),
+`/app/audit`, `/app/demo` (Recovery Lab), `/app/proof`, `/app/settings`.
+
+## Beyond P0 (ADR-0003)
+Signed proof reports anyone can verify, a tamper-evident audit chain, a one-click judge sandbox (`Break it yourself` on the
+landing page), six chaos scenarios, an outage time machine, an owner-entered impact estimate, an embeddable outage notice
+(`public/embed.js`, sample at `/embed-demo.html`) and email alerts through Resend (off until `RESEND_API_KEY` and
+`ALERT_FROM_EMAIL` are set). See `docs/adr/0003-proof-sandbox-chaos-alerts.md`.
 
 ## Scope and disclaimer
 P0 hackathon build with synthetic data. It is not production-ready and not an SLA-backed product. P1/P2 items are

@@ -13,6 +13,9 @@ import Demo from './pages/Demo'
 import Settings from './pages/Settings'
 import PublicIntake from './pages/PublicIntake'
 import Receipt from './pages/Receipt'
+import Proof from './pages/Proof'
+import Verify from './pages/Verify'
+import IncidentDetail from './pages/IncidentDetail'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth()
@@ -41,6 +44,8 @@ export default function App() {
       <Route path="/docs" element={<Docs />} />
       <Route path="/b/:slug" element={<PublicIntake />} />
       <Route path="/receipt" element={<Receipt />} />
+      <Route path="/verify" element={<Verify />} />
+      <Route path="/verify/:reportId" element={<Verify />} />
       
       {/* Protected app routes */}
       <Route path="/app" element={
@@ -53,6 +58,8 @@ export default function App() {
         <Route path="integrations" element={<Integrations />} />
         <Route path="requests" element={<Requests />} />
         <Route path="incidents" element={<Incidents />} />
+        <Route path="incidents/:incidentId" element={<IncidentDetail />} />
+        <Route path="proof" element={<Proof />} />
         <Route path="audit" element={<Audit />} />
         <Route path="demo" element={<Demo />} />
         <Route path="settings" element={<Settings />} />

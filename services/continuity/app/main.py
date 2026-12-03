@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app import db as dbmod
-from app.api.v1 import auth, public, workspaces
+from app.api.v1 import auth, public, public_ext, workspaces, workspaces_ext
 from app.core import errors
 from app.core.config import get_settings
 from app.models.schemas import HealthResponse
@@ -53,9 +53,24 @@ def create_app() -> FastAPI:
                                                           "timestamp": datetime.now(timezone.utc).isoformat()})
         return HealthResponse(status="ready", timestamp=datetime.now(timezone.utc))
 
+    @app.middleware("http")
+    async def embed_cors(request, call_next):
+        # The embed snippet runs on the merchant's own site, so the public status endpoint is readable from any
+        # origin. No cookies are involved (credentials are never allowed on this path).
+        response = await call_next(request)
+        p = request.url.path
+        if request.method == "GET" and p.startswith("/api/v1/public/") and p.endswith("/status"):
+            response.headers["Access-Control-Allow-Origin"] = "*"
+            if "access-control-allow-credentials" in response.headers:
+                del response.headers["access-control-allow-credentials"]
+        return response
+
     app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(public_ext.router, prefix="/api/v1")  # before public: /public/proof/* vs /public/{slug}
     app.include_router(public.router, prefix="/api/v1")
+    app.include_router(public_ext.sandbox_router, prefix="/api/v1")
     app.include_router(workspaces.router, prefix="/api/v1")
+    app.include_router(workspaces_ext.router, prefix="/api/v1")
     return app
 
 

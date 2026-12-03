@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { api, Incident } from '../api/client'
+import { api, API_BASE, Incident } from '../api/client'
 import { AlertTriangle, Clock, CheckCircle, XCircle, Download, X } from 'lucide-react'
 
 const STATUS: Record<string, { cls: string; label: string; icon: typeof Clock }> = {
@@ -81,12 +82,16 @@ export default function Incidents() {
                   {inc.recovery_cutoff && <div className="timeline-row"><dt>Recovery cutoff</dt><dd>{new Date(inc.recovery_cutoff).toLocaleString()}</dd></div>}
                   {inc.closed_at && <div className="timeline-row"><dt>Closed</dt><dd>{new Date(inc.closed_at).toLocaleString()}</dd></div>}
                 </dl>
-                <div className="flex gap-2" style={{ marginTop: 12 }}>
-                  <button className="btn btn-outline" onClick={() => setSelected(inc.id)}>Details</button>
+                <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+                  <Link className="btn btn-ink" to={`/app/incidents/${inc.id}`}>Replay outage</Link>
+                  <button className="btn btn-outline" onClick={() => setSelected(inc.id)}>Quick summary</button>
                   {canOperate && (
-                    <button className="btn btn-ghost" onClick={() => download(inc)}>
-                      <Download size={16} aria-hidden="true" /> Export report
-                    </button>
+                    <>
+                      <button className="btn btn-ghost" onClick={() => download(inc)}>
+                        <Download size={16} aria-hidden="true" /> Export JSON
+                      </button>
+                      <a className="btn btn-ghost" href={`${API_BASE}/api/v1/workspaces/${user!.workspace_id}/incidents/${inc.id}/export?format=csv`}>Export CSV</a>
+                    </>
                   )}
                 </div>
               </li>

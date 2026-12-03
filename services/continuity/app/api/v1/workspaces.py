@@ -10,7 +10,7 @@ from typing import Optional
 import httpx
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_, case, func, select, tuple_, update
+from sqlalchemy import and_, case, func, select, text, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import primary_client
@@ -339,14 +339,17 @@ def _require_demo(ctx: TenantCtx) -> None:
 async def _demo_state(db: AsyncSession, ctx: TenantCtx) -> DemoState:
     recent = (await db.execute(select(Intent).where(Intent.workspace_id == ctx.workspace.id)
                                .order_by(Intent.created_at.desc()).limit(20))).scalars().all()
+    armed = bool((await db.execute(text("SELECT crash_next FROM demo_controls WHERE workspace_id = :w"),
+                                   {"w": ctx.workspace.id})).scalar())
+    rows = [IntentRow.model_validate(r) for r in recent]
     try:
         st = await primary_client.demo_state(str(ctx.workspace.id))
         return DemoState(offline=bool(st.get("offline")), primary_count=st.get("primary_count"),
-                         mode=st.get("mode", "normal"), records=[IntentRow.model_validate(r) for r in recent])
+                         mode=st.get("mode", "normal"), records=rows, worker_crash_armed=armed)
     except (httpx.HTTPError, ValueError):
         # Primary process unreachable: report that honestly; do not invent a count.
-        return DemoState(offline=True, primary_count=None, mode="unreachable",
-                         records=[IntentRow.model_validate(r) for r in recent])
+        return DemoState(offline=True, primary_count=None, mode="unreachable", records=rows,
+                         worker_crash_armed=armed)
 
 
 @router.get("/demo", response_model=DemoState)
@@ -359,10 +362,17 @@ async def demo_get(ctx: TenantCtx = Depends(tenant("owner", "operator")), db: As
 async def demo_fault(body: DemoFault, ctx: TenantCtx = Depends(tenant("owner", "operator", write=True)),
                      db: AsyncSession = Depends(get_db)):
     _require_demo(ctx)
-    try:
-        await primary_client.demo_fault(str(ctx.workspace.id), body.mode)
-    except httpx.HTTPError:
-        raise ApiError(502, "PRIMARY_UNREACHABLE", "The demo primary service is not reachable")
+    if body.mode in ("worker_crash_next", "restore"):
+        # Continuity-side chaos: the worker abandons its next claimed delivery for this workspace (simulated
+        # process death); the lease must expire and another attempt must deliver without a duplicate.
+        await db.execute(text("""INSERT INTO demo_controls (workspace_id, crash_next) VALUES (:w, :v)
+                                 ON CONFLICT (workspace_id) DO UPDATE SET crash_next = EXCLUDED.crash_next"""),
+                         {"w": ctx.workspace.id, "v": body.mode == "worker_crash_next"})
+    if body.mode != "worker_crash_next":
+        try:
+            await primary_client.demo_fault(str(ctx.workspace.id), body.mode)
+        except httpx.HTTPError:
+            raise ApiError(502, "PRIMARY_UNREACHABLE", "The demo primary service is not reachable")
     audit(db, ctx, "demo.fault_set", "demo", str(ctx.workspace.id), {"mode": body.mode})
     await db.commit()
     return await _demo_state(db, ctx)

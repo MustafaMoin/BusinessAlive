@@ -6,10 +6,11 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const WIDTHS = [360, 768, 1440]
-const ALL_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/app/overview', '/app/integrations',
-  '/app/requests', '/app/incidents', '/app/audit', '/app/demo', '/app/settings']
-const PUBLIC_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt']
-const APP_ROUTES = ['/app/overview', '/app/integrations', '/app/requests', '/app/incidents', '/app/audit', '/app/demo', '/app/settings']
+const ALL_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/verify', '/app/overview', '/app/integrations',
+  '/app/requests', '/app/requests?tab=inbox', '/app/incidents', '/app/audit', '/app/demo', '/app/proof', '/app/settings']
+const PUBLIC_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/verify']
+const APP_ROUTES = ['/app/overview', '/app/integrations', '/app/requests', '/app/requests?tab=inbox', '/app/incidents', '/app/audit',
+  '/app/demo', '/app/proof', '/app/settings']
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'demo123'
 
 async function signIn(page: Page, email = 'owner@demo.businessalive.io') {
@@ -133,7 +134,7 @@ test('mobile: workspace navigation scrolls and every item is reachable', async (
   await page.setViewportSize({ width: 360, height: 740 })
   await signIn(page)
   const nav = page.getByRole('navigation', { name: 'Workspace' })
-  for (const label of ['Continuity studio', 'Integrations', 'Request ledger', 'Incidents', 'Audit trail', 'Recovery lab', 'Settings']) {
+  for (const label of ['Continuity studio', 'Request ledger', 'Incidents', 'Proof', 'Recovery lab', 'Integrations', 'Audit trail', 'Settings']) {
     const link = nav.getByRole('link', { name: label })
     await link.scrollIntoViewIfNeeded()
     await link.click()
@@ -226,4 +227,50 @@ test('reduced motion stops topology animation', async ({ page }) => {
   await page.goto('/')
   const iterations = await page.locator('.topology-svg .edge').first().evaluate((el) => getComputedStyle(el).animationIterationCount)
   expect(['1', '0']).toContain(iterations)
+})
+
+// ADR-0003 end to end through the real UI, worker and demo primary: judge sandbox -> outage -> customers ->
+// outage inbox -> restore -> replay -> time machine -> signed proof -> public verification. Takes ~2 minutes.
+test('sandbox mission: outage, inbox, recovery, signed proof, public verify', async ({ page }) => {
+  test.setTimeout(300_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: /Break it yourself/ }).click()
+  await expect(page).toHaveURL(/\/app\/demo/, { timeout: 15_000 })
+  await expect(page.locator('.sandbox-strip')).toContainText('YOUR PRIVATE SANDBOX')
+  const stat = (label: string) => page.locator('.stat').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')
+  await expect(stat('Primary health')).toHaveText('online', { timeout: 90_000 })
+  const scenario = (title: string) => page.locator('.scenario').filter({ has: page.getByRole('heading', { name: title }) })
+  await scenario('Take the primary offline').getByRole('button').click()
+  const replay = page.getByRole('link', { name: /Replay this incident/ })
+  await expect(replay).toBeVisible({ timeout: 90_000 })
+  const incidentHref = await replay.getAttribute('href')
+  await scenario('Send 10 customers').getByRole('button', { name: 'Send 10' }).click()
+  await expect(stat('Waiting in ledger')).toHaveText('10', { timeout: 20_000 })
+
+  await page.goto('/app/requests?tab=inbox')
+  await expect(page.getByRole('tab', { name: 'Outage inbox' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.inbox-card')).toHaveCount(10)
+  await audit(page, 'outage inbox @390 with data')
+
+  await page.goto('/app/demo')
+  await page.getByRole('button', { name: 'Restore primary' }).click()
+  const gen = page.getByRole('button', { name: 'Generate signed proof' })
+  await expect(gen).toBeVisible({ timeout: 150_000 })
+
+  await page.goto(incidentHref!)
+  await expect(page.locator('h1').first()).toBeVisible()
+  await audit(page, 'time machine @390')
+
+  await page.goto('/app/demo')
+  await page.getByRole('button', { name: 'Generate signed proof' }).click()
+  await expect(page).toHaveURL(/\/app\/proof\?report=/, { timeout: 20_000 })
+  await expect(page.getByRole('heading', { level: 2, name: /Continuity verified/ })).toBeVisible({ timeout: 20_000 })
+  await audit(page, 'proof @390 with report')
+  const reportId = new URL(page.url()).searchParams.get('report')!
+
+  await page.context().clearCookies()  // the verify page is public: no session needed
+  await page.goto(`/verify/${reportId}`)
+  await expect(page.getByRole('status').filter({ hasText: /Authentic/ })).toBeVisible({ timeout: 20_000 })
+  await audit(page, 'public verify @390')
 })

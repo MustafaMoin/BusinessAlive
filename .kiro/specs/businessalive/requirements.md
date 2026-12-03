@@ -29,3 +29,12 @@ Full SRS: `docs/02-requirements.md`; these core EARS-style criteria are the Kiro
 - WHEN accessed by keyboard or narrow screen THEN all core actions SHALL remain accessible.
 - IF optional AI is unavailable THEN core operations SHALL remain deterministic and usable.
 - WHEN implementation is submitted THEN working source, real test evidence, meaningful Kiro usage and setup SHALL be documented.
+
+## Requirement 5: verifiable continuity (ADR-0003)
+- WHEN an incident closes THEN an owner or operator SHALL be able to generate a report measured from stored records and signed with Ed25519.
+- WHEN anyone submits a report to the public verifier THEN the system SHALL say whether the signature is valid, the report is on record and its audit-chain head exists; any changed value SHALL fail.
+- WHEN an audit event is written THEN it SHALL be linked into a per-workspace hash chain, and updates or deletes SHALL be rejected.
+- IF the primary adapter cannot be queried by ID THEN primary-side checks SHALL be reported as not verifiable, never as passed.
+- WHEN a visitor starts a sandbox THEN it SHALL be isolated from other tenants, rate limited, and unusable after it expires.
+- WHEN impact is shown THEN it SHALL use the owner's entered average and be labelled an estimate.
+- WHERE email alerts are not configured or the workspace is a sandbox THEN no email SHALL be sent.

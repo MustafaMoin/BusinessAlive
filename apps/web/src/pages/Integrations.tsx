@@ -1,6 +1,32 @@
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
-import { api } from '../api/client'
+import { api, API_BASE } from '../api/client'
+
+function EmbedCard({ slug }: { slug: string }) {
+  const [copied, setCopied] = useState(false)
+  const origin = window.location.origin
+  const snippet = `<script src="${origin}/embed.js"\n  data-slug="${slug}" data-api="${API_BASE}"\n  data-intake="${origin}" async></script>`
+  return (
+    <section className="panel" style={{ marginTop: 24 }} aria-labelledby="embed-title">
+      <h2 id="embed-title" style={{ fontSize: 20 }}>Protect your booking page</h2>
+      <p className="text-sm" style={{ marginTop: 6 }}>
+        Paste this before <code>&lt;/body&gt;</code> on your own site. While BusinessAlive sees your booking system as down,
+        visitors get a clear notice and a link to your continuity form. Add <code>data-target="#your-widget"</code> to hide
+        a broken booking widget at the same time. It reads only public status and sets no cookies.
+      </p>
+      <pre className="snippet" tabIndex={0} aria-label="Embed snippet" style={{ marginTop: 16 }}>{snippet}</pre>
+      <div className="ph-actions" style={{ marginTop: 12 }}>
+        <button className="btn btn-ink" onClick={async () => { await navigator.clipboard?.writeText(snippet); setCopied(true) }}>
+          {copied ? 'Copied' : 'Copy snippet'}
+        </button>
+        <a className="btn btn-outline" href={`/embed-demo.html?slug=${encodeURIComponent(slug)}&api=${encodeURIComponent(API_BASE)}`}
+           target="_blank" rel="noreferrer">Preview on a sample shop ↗</a>
+      </div>
+      <p role="status" className="sr-only">{copied ? 'Snippet copied to clipboard' : ''}</p>
+    </section>
+  )
+}
 import { Plug, AlertCircle, CheckCircle, RefreshCw } from 'lucide-react'
 
 const HEALTH_CLASS: Record<string, string> = {
@@ -122,7 +148,11 @@ export default function Integrations() {
             </span>
           </div>
         </div>
-      ) : (
+      ) : null}
+
+      {integration && <EmbedCard slug={user!.workspace_slug} />}
+
+      {!isLoading && !isError && !integration && (
         <div className="empty-state">
           <Plug size={48} className="empty-state-icon" aria-hidden="true" />
           <h2 className="empty-state-title">No integration configured</h2>

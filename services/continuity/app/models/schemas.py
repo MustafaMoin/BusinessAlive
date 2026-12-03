@@ -32,6 +32,8 @@ class SessionOut(BaseModel):
     workspace_name: str
     workspace_slug: str
     demo: bool
+    sandbox: bool = False
+    expires_at: Optional[datetime] = None
 
 
 # --- Public intake (discriminated by kind) ---
@@ -211,7 +213,10 @@ class AuditPage(BaseModel):
 
 
 class DemoFault(Strict):
-    mode: Literal["offline", "restore", "drop_next_response", "conflict_next"]
+    # offline / restore / drop_next_response / conflict_next are contract modes (ADR-0002).
+    # slow_next (primary answers after the worker's timeout) and worker_crash_next (worker dies after
+    # claiming a delivery) are Chaos Lab additions (ADR-0003).
+    mode: Literal["offline", "restore", "drop_next_response", "conflict_next", "slow_next", "worker_crash_next"]
 
 
 class DemoState(BaseModel):
@@ -219,6 +224,142 @@ class DemoState(BaseModel):
     primary_count: Optional[int]
     mode: str
     records: list[IntentRow]
+    worker_crash_armed: bool = False
+
+
+class DemoBurst(Strict):
+    count: int = Field(ge=1, le=25)
+
+
+# --- Workspace settings / impact (FR-15 extension, ADR-0003) ---
+class WorkspaceSettingsOut(BaseModel):
+    name: str
+    slug: str
+    demo: bool
+    sandbox: bool
+    expires_at: Optional[datetime]
+    avg_request_value_cents: Optional[int]
+    currency: str
+    alert_email: Optional[str]
+    email_provider_configured: bool
+
+
+class WorkspaceSettingsPatch(Strict):
+    avg_request_value_cents: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    currency: Optional[str] = Field(default=None, pattern=r"^[A-Z]{3}$")
+    alert_email: Optional[EmailStr] = None
+    clear_alert_email: bool = False
+
+
+# --- Proof engine ---
+class ProofCreate(Strict):
+    incident_id: Optional[uuid.UUID] = None
+    window: Optional[Literal["1h", "24h", "7d", "30d"]] = None
+
+
+class ProofSummary(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    scope_type: str
+    scope_id: Optional[uuid.UUID]
+    verdict: str
+    accepted: int
+    key_id: str
+
+
+class ProofOut(BaseModel):
+    id: uuid.UUID
+    report: dict
+    signature: str
+    key_id: str
+    public_key: str
+    share_path: str
+
+
+class ProofVerifyIn(Strict):
+    report: dict
+    signature: str = Field(min_length=40, max_length=200)
+
+
+class ProofVerifyOut(BaseModel):
+    signature_valid: bool
+    signed_by_this_server: bool
+    report_on_record: bool
+    chain_head_on_record: bool
+    verdict: Optional[str]
+    message: str
+
+
+class ChainStatus(BaseModel):
+    events: int
+    head_seq: int
+    head_hash: str
+    intact: bool
+    problems: dict
+
+
+# --- Time machine ---
+class TimelinePoint(BaseModel):
+    at: datetime
+    healthy: bool
+
+
+class TimelineTransition(BaseModel):
+    at: datetime
+    to: str
+    from_: Optional[str] = Field(default=None, alias="from")
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class TimelineIntent(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    acknowledged_at: Optional[datetime]
+    reviewed_at: Optional[datetime]
+    status: IntentStatus
+
+
+class Timeline(BaseModel):
+    start: datetime
+    end: datetime
+    probes: list[TimelinePoint]
+    transitions: list[TimelineTransition]
+    intents: list[TimelineIntent]
+    events: list["IncidentEvent"]
+
+
+# --- Outage inbox / alerts ---
+class InboxItem(BaseModel):
+    id: uuid.UUID
+    kind: str
+    status: IntentStatus
+    created_at: datetime
+    attempts: int
+    last_error_code: Optional[str]
+    customer: dict
+
+
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    kind: str
+    to_email: str
+    subject: str
+    status: str
+    attempts: int
+    last_error: Optional[str]
+    created_at: datetime
+    sent_at: Optional[datetime]
+
+
+class PublicStatus(BaseModel):
+    slug: str
+    name: str
+    health: Health
+    accepting: bool
+    primary_down: bool
+    intake_path: str
+    checked_at: Optional[datetime]
 
 
 class HealthResponse(BaseModel):

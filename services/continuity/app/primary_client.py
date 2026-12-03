@@ -107,6 +107,14 @@ async def demo_state(tenant_key: str) -> dict:
     return r.json()
 
 
+async def demo_verify(tenant_key: str, items: list[dict]) -> dict:
+    """Adapter capability used by the Proof Engine (demo adapter only)."""
+    r = await _http().post(f"{_base()}/internal/v1/demo/{tenant_key}/verify", json={"items": items},
+                           headers=_headers(), timeout=10.0)
+    r.raise_for_status()
+    return r.json()
+
+
 async def demo_fault(tenant_key: str, mode: str) -> dict:
     r = await _http().post(f"{_base()}/internal/v1/demo/{tenant_key}/fault", json={"mode": mode},
                            headers=_headers(), timeout=3.0)

@@ -23,6 +23,12 @@ services:
       CORS_ORIGINS: http://localhost:3000
       DEMO_PASSWORD: ${DEMO_PASSWORD:-demo123}
       INTAKE_RATE_PER_MINUTE: ${INTAKE_RATE_PER_MINUTE:-30}
+      PROOF_SIGNING_KEY: ${PROOF_SIGNING_KEY:-}
+      SANDBOX_ENABLED: ${SANDBOX_ENABLED:-true}
+      SANDBOX_TTL_HOURS: ${SANDBOX_TTL_HOURS:-24}
+      SANDBOX_MAX_ACTIVE: ${SANDBOX_MAX_ACTIVE:-200}
+      SANDBOX_PER_IP_PER_HOUR: ${SANDBOX_PER_IP_PER_HOUR:-5}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
     depends_on:
       continuity-db: { condition: service_healthy }
     healthcheck:
@@ -41,6 +47,9 @@ services:
       PRIMARY_ADAPTER_SECRET: ${PRIMARY_ADAPTER_SECRET}
       SECRET_KEY: ${SECRET_KEY}
       RECEIPT_HMAC_SECRET: ${RECEIPT_HMAC_SECRET}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ALERT_FROM_EMAIL: ${ALERT_FROM_EMAIL:-}
     depends_on:
       continuity-api: { condition: service_healthy }
     restart: unless-stopped
@@ -89,6 +98,18 @@ services:
       timeout: 5s
       retries: 10
     networks: [businessalive]
+
+  # Throwaway database for the automated test suite only (docker compose --profile test up -d test-db).
+  # Local-only port, synthetic data, non-secret credentials by design.
+  test-db:
+    image: postgres:16
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    ports: ["127.0.0.1:55433:5432"]
+    tmpfs: [/var/lib/postgresql/data]
 
 volumes:
   continuity-data:

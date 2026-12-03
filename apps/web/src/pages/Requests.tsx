@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
 import { api, IntentDetail, IntentRow } from '../api/client'
+import OutageInbox from '../components/OutageInbox'
 import { FileText, RefreshCw, Eye, AlertTriangle, X, ChevronLeft, ChevronRight } from 'lucide-react'
 
 export default function Requests() {
@@ -79,14 +80,35 @@ export default function Requests() {
     }
   }
   
-  return (
-    <div className="requests">
+  const tab = canOperate && params.get('tab') === 'inbox' ? 'inbox' : 'ledger'
+  const switchTab = (t: 'ledger' | 'inbox') => {
+    const next = new URLSearchParams()
+    if (t === 'inbox') next.set('tab', 'inbox')
+    setParams(next, { replace: true })
+    setCursor('')
+  }
+  const header = (
+    <>
       <div className="page-header">
         <h1 className="page-title">Request Ledger</h1>
         <p className="page-description">
           Track and manage customer requests through the continuity workflow.
         </p>
       </div>
+      {canOperate && (
+        <div className="tabs" role="tablist" aria-label="Request views">
+          <button role="tab" className="tab" aria-selected={tab === 'ledger'} onClick={() => switchTab('ledger')}>All requests</button>
+          <button role="tab" className="tab" aria-selected={tab === 'inbox'} onClick={() => switchTab('inbox')}>Outage inbox</button>
+        </div>
+      )}
+    </>
+  )
+  if (tab === 'inbox') {
+    return <div className="requests">{header}<OutageInbox workspaceId={user!.workspace_id} /></div>
+  }
+  return (
+    <div className="requests">
+      {header}
       
       {/* Filters */}
       <div className="filters-bar">

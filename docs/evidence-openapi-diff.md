@@ -5,16 +5,18 @@ separate primary-demo service and are compared by its own tests, not by this con
 
 ## Operations
 - contract operations (continuity API): 22
-- runtime operations: 22
+- runtime operations: 37
 - missing in runtime: none
-- extra in runtime: none
+- extra in runtime: [('/api/v1/public/proof/key', 'get'), ('/api/v1/public/proof/verify', 'post'), ('/api/v1/public/proof/{report_id}', 'get'), ('/api/v1/public/{slug}/status', 'get'), ('/api/v1/sandbox', 'post'), ('/api/v1/workspaces/{workspace_id}/audit/verify', 'get'), ('/api/v1/workspaces/{workspace_id}/demo/burst', 'post'), ('/api/v1/workspaces/{workspace_id}/inbox', 'get'), ('/api/v1/workspaces/{workspace_id}/incidents/{incident_id}/timeline', 'get'), ('/api/v1/workspaces/{workspace_id}/notifications', 'get'), ('/api/v1/workspaces/{workspace_id}/proof', 'get'), ('/api/v1/workspaces/{workspace_id}/proof', 'post'), ('/api/v1/workspaces/{workspace_id}/proof/{report_id}', 'get'), ('/api/v1/workspaces/{workspace_id}/settings', 'get'), ('/api/v1/workspaces/{workspace_id}/settings', 'patch')]
 
 ## Field differences on shared operations
 
 | Operation | Body | Missing in runtime | Extra in runtime |
 |---|---|---|---|
-| POST /api/v1/auth/login | response | — | demo, email, workspace_name, workspace_slug |
-| GET /api/v1/auth/session | response | — | demo, email, workspace_name, workspace_slug |
+| POST /api/v1/auth/login | response | — | demo, email, expires_at, sandbox, workspace_name, workspace_slug |
+| GET /api/v1/auth/session | response | — | demo, email, expires_at, sandbox, workspace_name, workspace_slug |
+| GET /api/v1/workspaces/{workspace_id}/demo | response | — | worker_crash_armed |
+| POST /api/v1/workspaces/{workspace_id}/demo/fault | response | — | worker_crash_armed |
 | GET /api/v1/workspaces/{workspace_id}/incidents/{incident_id}/export | response | — | generated_at, note, requests, workspace |
 | GET /api/v1/workspaces/{workspace_id}/intents/{intent_id} | response | — | last_error_code, review_reason |
 | GET /health/live | response | — | timestamp |

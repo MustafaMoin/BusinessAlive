@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Northline Studio (sample merchant site for the BusinessAlive embed)</title>
+  <style>
+    body { margin: 0; font: 16px/1.55 Georgia, serif; color: #2a2420; background: #fbf7f1; }
+    header { padding: 22px 28px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e8ded0; }
+    header b { font: 700 22px/1 system-ui, sans-serif; letter-spacing: -.02em; }
+    main { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+    h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.02; margin: 0 0 16px; }
+    .note { font: 13px/1.5 system-ui, sans-serif; background: #fff; border: 1px dashed #c9b9a3; padding: 12px 14px; margin-bottom: 28px; }
+    #booking-widget { margin-top: 28px; background: #fff; border: 1px solid #e8ded0; padding: 24px; font-family: system-ui, sans-serif; }
+    #booking-widget button { font: inherit; padding: 12px 18px; background: #2a2420; color: #fff; border: 0; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header><b>Northline Studio</b><span>Design workshops · Lahore</span></header>
+  <main>
+    <p class="note">Sample merchant page. This is not BusinessAlive. It shows what the one-line embed does: take the demo primary
+      offline in the Recovery Lab and, within about 30 s, a notice appears here and the booking widget below is hidden.
+      Restore it and the notice disappears.</p>
+    <h1>Book a workshop with Northline.</h1>
+    <p>Small-group sessions on brand, UX and product strategy.</p>
+    <section id="booking-widget" aria-label="Booking widget (sample)">
+      <h2 style="margin-top:0">Choose a time</h2>
+      <p>This stands in for your normal booking widget.</p>
+      <button type="button">Check availability</button>
+    </section>
+  </main>
+  <script>
+    // Read the embed configuration from the preview link; defaults suit the local demo stack.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var s = document.createElement('script');
+      s.src = '/embed.js';
+      s.async = true;
+      s.setAttribute('data-slug', q.get('slug') || 'northline');
+      s.setAttribute('data-api', q.get('api') || 'http://localhost:8080');
+      s.setAttribute('data-intake', location.origin);
+      s.setAttribute('data-target', '#booking-widget');
+      s.setAttribute('data-interval', '15');
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

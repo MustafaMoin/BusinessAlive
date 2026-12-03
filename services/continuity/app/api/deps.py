@@ -75,6 +75,8 @@ async def _tenant(workspace_id: uuid.UUID, session: Session, db: AsyncSession) -
         # 404 rather than 403 so other tenants' workspace IDs are not confirmed.
         raise ApiError(404, "NOT_FOUND", "Workspace not found")
     user, workspace, role = row
+    if workspace.sandbox and workspace.expires_at and workspace.expires_at <= datetime.now(timezone.utc):
+        raise ApiError(410, "SANDBOX_EXPIRED", "This sandbox has expired. Start a new one from the home page.")
     return TenantCtx(user=user, workspace=workspace, role=role, session=session)
 
 

@@ -70,6 +70,36 @@ def _audit_sql() -> str:
             " VALUES (:id, :ws, 'worker', :action, :tt, :tid, :cid, CAST(:meta AS jsonb))")
 
 
+ALERT_COPY = {
+    "incident.opened": ("{name}: booking system offline, requests are being saved",
+                        "BusinessAlive stopped getting answers from your booking system after 3 health checks in a row.\n\n"
+                        "Your public request form is still taking requests. They are saved and will be passed on "
+                        "automatically when the system answers again. Nothing is shown to customers as booked.\n\n"
+                        "Waiting requests (with customer details): {app}/app/requests?tab=inbox\n"
+                        "Incident: {app}/app/incidents"),
+    "incident.recovering": ("{name}: booking system is back, replaying saved requests",
+                            "Your booking system is answering again. BusinessAlive is now passing on the requests it "
+                            "saved during the outage, each exactly once.\n\nFollow along: {app}/app/incidents"),
+    "incident.closed": ("{name}: recovery complete",
+                        "All requests saved during the outage are now accounted for ({status}).\n\n"
+                        "Generate a signed proof report: {app}/app/proof"),
+}
+
+
+async def _notify(s: AsyncSession, ws, kind: str, **fmt) -> None:
+    """Queue an alert email if the workspace has an alert address (sent by send_notifications)."""
+    row = (await s.execute(text("SELECT name, alert_email FROM workspaces WHERE id = :w"), {"w": ws})).first()
+    if not row or not row.alert_email:
+        return
+    subject, body = ALERT_COPY[kind]
+    app = get_settings().public_app_url.rstrip("/")
+    await s.execute(text("""INSERT INTO notifications (id, workspace_id, kind, to_email, subject, body)
+                            VALUES (:id, :w, :k, :to, :sub, :body)"""),
+                    {"id": uuid.uuid4(), "w": ws, "k": kind, "to": row.alert_email,
+                     "sub": "[BusinessAlive] " + subject.format(name=row.name, app=app, **fmt),
+                     "body": body.format(name=row.name, app=app, **fmt)})
+
+
 async def _audit(s: AsyncSession, ws, action: str, target_type: str, target_id, meta: str = "{}") -> None:
     await s.execute(text(_audit_sql()), {"id": uuid.uuid4(), "ws": ws, "action": action, "tt": target_type,
                                          "tid": str(target_id), "cid": uuid.uuid4(), "meta": meta})
@@ -106,10 +136,12 @@ class Worker:
             rows = (await s.execute(text("""
                 UPDATE integrations SET probe_lease_token = :t,
                        probe_lease_until = now() + make_interval(secs => :ttl)
-                WHERE id IN (SELECT id FROM integrations
-                             WHERE next_probe_at <= now()
-                               AND (probe_lease_until IS NULL OR probe_lease_until < now())
-                             FOR UPDATE SKIP LOCKED)
+                WHERE id IN (SELECT g.id FROM integrations g
+                             WHERE g.next_probe_at <= now()
+                               AND (g.probe_lease_until IS NULL OR g.probe_lease_until < now())
+                               AND NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = g.workspace_id
+                                               AND w.expires_at IS NOT NULL AND w.expires_at <= now())
+                             FOR UPDATE OF g SKIP LOCKED)
                 RETURNING id, workspace_id"""), {"t": token, "ttl": PROBE_TIMEOUT + 5})).all()
             await s.commit()
 
@@ -164,6 +196,7 @@ class Worker:
                                         ON CONFLICT (integration_id) WHERE closed_at IS NULL DO NOTHING"""),
                                 {"id": inc_id, "ws": ws, "g": integration_id})
                 await _audit(s, ws, "incident.opened", "incident", inc_id)
+                await _notify(s, ws, "incident.opened")
             elif inc["status"] == "RECOVERING":
                 await s.execute(text("UPDATE incidents SET status = 'OPEN' WHERE id = :id"), {"id": inc["id"]})
                 await _audit(s, ws, "incident.outage_resumed", "incident", inc["id"])
@@ -174,6 +207,7 @@ class Worker:
             row = res.first()
             if row:
                 await _audit(s, ws, "incident.recovering", "incident", row[0])
+                await _notify(s, ws, "incident.recovering")
 
     # --- Incident reconciliation ----------------------------------------------------------
     async def reconcile_incidents(self) -> None:
@@ -200,6 +234,8 @@ class Worker:
                     await _audit(s, r["ws"], "integration.health_changed", "integration", r["gid"],
                                  '{"from":"RECOVERING","to":"ONLINE"}')
                     await _audit(s, r["ws"], "incident.closed", "incident", r["iid"], f'{{"status":"{status}"}}')
+                    await _notify(s, r["ws"], "incident.closed",
+                                  status="all delivered" if status == "CLOSED" else "some reviewed, not delivered")
                     log.info("incident %s closed (%s)", r["iid"], status)
             await s.commit()
 
@@ -221,7 +257,9 @@ class Worker:
                   JOIN integrations g ON g.workspace_id = i.workspace_id AND g.id = i.integration_id
                   WHERE i.status IN ('PENDING','RETRY_WAIT') AND i.next_attempt_at <= now()
                     AND g.enabled AND g.health IN ('ONLINE','DEGRADED','RECOVERING')
-                    AND g.last_probe_at > now() - make_interval(secs => :stale)),
+                    AND g.last_probe_at > now() - make_interval(secs => :stale)
+                    AND NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = i.workspace_id
+                                    AND w.expires_at IS NOT NULL AND w.expires_at <= now())),
                 inflight AS (
                   SELECT integration_id, count(*) AS n FROM intents WHERE status = 'DELIVERING' GROUP BY integration_id),
                 c AS (
@@ -246,6 +284,11 @@ class Worker:
                         r["attempts"], r["lease_token"]) for r in rows]
 
     async def deliver(self, c: Claimed) -> str:
+        if c.workspace_id in self._crash_armed and await self._consume_crash(c.workspace_id):
+            # Chaos Lab: behave exactly like a worker process that died right after claiming. Nothing is
+            # finalized; the lease expires and reclaim_expired() makes the intent eligible again.
+            log.warning("chaos: simulated worker crash holding lease for intent %s", c.id)
+            return "CRASHED"
         r = await primary_client.deliver(tenant_key=str(c.workspace_id), integration_id=str(c.integration_id),
                                          external_intent_id=str(c.id), payload_hash=c.payload_hash,
                                          payload=c.payload, timeout=DELIVERY_TIMEOUT)
@@ -330,7 +373,64 @@ class Worker:
     async def _maintenance_step(self) -> int:
         await self.reclaim_expired()
         await self.reconcile_incidents()
+        await self.refresh_chaos()
         return 0
+
+    # --- chaos controls -------------------------------------------------------------------
+    _crash_armed: set = set()
+
+    async def refresh_chaos(self) -> None:
+        async with self.sm() as s:
+            self._crash_armed = {r[0] for r in (await s.execute(
+                text("SELECT workspace_id FROM demo_controls WHERE crash_next"))).all()}
+
+    async def _consume_crash(self, workspace_id) -> bool:
+        async with self._autocommit() as s:
+            return (await s.execute(text("""UPDATE demo_controls SET crash_next = false
+                                             WHERE workspace_id = :w AND crash_next RETURNING 1"""),
+                                    {"w": workspace_id})).first() is not None
+
+    # --- email alerts (outbox) --------------------------------------------------------------
+    async def send_notifications(self) -> int:
+        """Deliver pending alert emails. Resend is used only when RESEND_API_KEY and ALERT_FROM_EMAIL are set;
+        sandbox workspaces never send. Each email uses its notification id as the provider idempotency key."""
+        settings = get_settings()
+        async with self._autocommit() as s:
+            rows = (await s.execute(text("""
+                UPDATE notifications n SET attempts = n.attempts + 1, next_attempt_at = now() + interval '2 minutes'
+                FROM workspaces w
+                WHERE n.id IN (SELECT id FROM notifications WHERE status = 'pending' AND next_attempt_at <= now()
+                               ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED)
+                  AND w.id = n.workspace_id
+                RETURNING n.id, n.to_email, n.subject, n.body, n.attempts, w.sandbox"""))).mappings().all()
+        for n in rows:
+            status, err, provider_id = "sent", None, None
+            if n["sandbox"]:
+                status, err = "skipped", "sandbox workspaces never send email"
+            elif not (settings.resend_api_key and settings.alert_from_email):
+                status, err = "skipped", "no email provider configured (RESEND_API_KEY, ALERT_FROM_EMAIL)"
+            else:
+                try:
+                    import httpx
+                    async with httpx.AsyncClient(timeout=10) as http:
+                        r = await http.post("https://api.resend.com/emails",
+                                            headers={"Authorization": f"Bearer {settings.resend_api_key}",
+                                                     "Idempotency-Key": str(n["id"])},
+                                            json={"from": settings.alert_from_email, "to": [n["to_email"]],
+                                                  "subject": n["subject"], "text": n["body"]})
+                    if r.status_code < 300:
+                        provider_id = (r.json() or {}).get("id")
+                    elif r.status_code == 429 or r.status_code >= 500:
+                        status, err = ("failed" if n["attempts"] >= 5 else "pending"), f"HTTP_{r.status_code}"
+                    else:
+                        status, err = "failed", f"HTTP_{r.status_code}"
+                except Exception as exc:  # network: retry later
+                    status, err = ("failed" if n["attempts"] >= 5 else "pending"), type(exc).__name__
+            async with self._autocommit() as s:
+                await s.execute(text("""UPDATE notifications SET status = :st, last_error = :e, provider_id = :p,
+                                          sent_at = CASE WHEN :st = 'sent' THEN now() ELSE sent_at END WHERE id = :id"""),
+                                {"st": status, "e": err, "p": provider_id, "id": n["id"]})
+        return len(rows)
 
     async def run(self) -> None:
         """Probes, relay and maintenance run as independent loops so slow DB round trips in one
@@ -343,6 +443,7 @@ class Worker:
             self._loop("probe", self.probe_due, 1.0),
             self._loop("relay", self._relay_step, 1.0),
             self._loop("maintenance", self._maintenance_step, 5.0),
+            self._loop("notifications", self.send_notifications, 5.0),
         )
 
 

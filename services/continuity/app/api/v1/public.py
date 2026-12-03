@@ -182,6 +182,38 @@ async def submit_intent(
                      message=STATUS_MESSAGES["PENDING"], receipt_token=new_token)
 
 
+_INTENT_ADAPTER = None
+
+
+async def create_intent(db: AsyncSession, slug: str, body_dict: dict, key: uuid.UUID) -> uuid.UUID:
+    """Same validation, canonical hash and single-statement durable insert as the public endpoint.
+    Used by the Chaos Lab burst so synthetic traffic exercises the real intake path."""
+    global _INTENT_ADAPTER
+    from pydantic import TypeAdapter
+    if _INTENT_ADAPTER is None:
+        _INTENT_ADAPTER = TypeAdapter(IntentInput)
+    body = _INTENT_ADAPTER.validate_python(body_dict)
+    settings = get_settings()
+    ws_id, integ_id, enabled = await _intake_target(db, slug)
+    if not enabled:
+        raise ApiError(503, "INTAKE_DISABLED", "Intake is disabled for this workspace.")
+    payload = canonical_payload(body.model_dump(mode="json", exclude_none=True))
+    now = datetime.now(timezone.utc)
+    new_id = uuid.uuid4()
+    token = generate_receipt_token(new_id, settings.receipt_hmac_secret, settings.receipt_key_version)
+    stmt = pg_insert(Intent).values(
+        id=new_id, workspace_id=ws_id, integration_id=integ_id, client_key=key, kind=body.kind, payload=payload,
+        payload_hash=compute_payload_hash(payload, integ_id), receipt_hash=hash_receipt_token(token),
+        receipt_key_version=settings.receipt_key_version,
+        receipt_expires_at=now + timedelta(days=settings.receipt_ttl_days), status="PENDING", attempts=0,
+        next_attempt_at=now, created_at=now, updated_at=now,
+    ).on_conflict_do_nothing(index_elements=["workspace_id", "client_key"]).returning(Intent.id)
+    inserted = await insert_intent(stmt)
+    if inserted is None:
+        raise ApiError(409, "IDEMPOTENCY_CONFLICT", "Key already used.")
+    return inserted
+
+
 @router.post("/receipt", response_model=Receipt)
 async def lookup_receipt(body: ReceiptLookup, request: Request, response: Response,
                          db: AsyncSession = Depends(get_db)):
