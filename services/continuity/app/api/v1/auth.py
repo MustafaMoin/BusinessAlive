@@ -1,12 +1,13 @@
 """Session authentication: login, session, logout (FR-02)."""
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import SESSION_COOKIE, csrf_for, csrf_protected, current_session
 from app.core.auth import DUMMY_PASSWORD_HASH, generate_token, sha256_hex, verify_password
+from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.db import get_db
@@ -35,8 +36,13 @@ async def _session_out(db: AsyncSession, session: Session) -> SessionOut:
 
 
 @router.post("/login", response_model=SessionOut)
-async def login(body: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)):
+async def login(body: LoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     settings = get_settings()
+    # Online guessing and Argon2 CPU exhaustion: limit per (IP, account) and per IP.
+    ip = ratelimit.client_ip(request)
+    msg = "Too many sign-in attempts. Please wait a minute and try again."
+    ratelimit.hit(("login", ip, body.email.lower()), settings.login_rate_per_minute, 60, msg)
+    ratelimit.hit(("login-ip", ip), settings.login_rate_per_minute * 3, 60, msg)
     user = (await db.execute(select(User).where(User.email == body.email.lower()))).scalar_one_or_none()
     ok = verify_password(body.password, user.password_hash if user else DUMMY_PASSWORD_HASH)
     if not user or not ok:

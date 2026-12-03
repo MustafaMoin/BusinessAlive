@@ -12,9 +12,9 @@ const MECHANISMS = [
 ]
 
 const PROOF_CHECKS = [
-  'Every accepted request has a durable record and a known state',
+  'Every saved request is unchanged since intake (content hash recomputed)',
   'Nothing left waiting: all requests delivered or explicitly reviewed',
-  'No duplicate records were created in the primary system',
+  'The primary holds at most one record per request ID',
   'Every delivered request exists in the primary with the same content hash',
   'The tamper-evident audit chain verifies end to end',
 ]
@@ -63,7 +63,7 @@ export default function Landing() {
             </h1>
             <p className="lede">
               When a booking system fails, BusinessAlive keeps taking customer requests, passes each one on exactly
-              once when the system is back, and hands you a signed report proving nothing was lost. It does not
+              once when the system is back, and hands you a signed report of what was saved, delivered or is still waiting. It does not
               confirm bookings, take payments, or promise uptime.
             </p>
             <div className="hero-actions">

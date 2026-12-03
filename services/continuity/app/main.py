@@ -12,6 +12,7 @@ from sqlalchemy import text
 from app import db as dbmod
 from app.api.v1 import auth, public, public_ext, workspaces, workspaces_ext
 from app.core import errors
+from app.core.bodylimit import BodyLimitMiddleware
 from app.core.config import get_settings
 from app.models.schemas import HealthResponse
 
@@ -35,9 +36,10 @@ def create_app() -> FastAPI:
         allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token"],
+        allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Requested-With"],
     )
     errors.install(app)
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)  # outermost: runs before parsing
 
     @app.get("/health/live", response_model=HealthResponse)
     async def live():

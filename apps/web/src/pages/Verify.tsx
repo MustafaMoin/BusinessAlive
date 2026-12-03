@@ -15,6 +15,7 @@ export default function Verify() {
   const check = async (p: ProofOut) => {
     setBusy(true)
     setError('')
+    setResult(null)
     try {
       setProof(p)
       setResult(await api.verifyProof(p.report, p.signature))
@@ -66,7 +67,7 @@ export default function Verify() {
 
         {busy && <div className="sk" style={{ height: 300 }} role="status" aria-label="Verifying" />}
         {error && <div className="alert alert-error" role="alert">{error}</div>}
-        {proof && !busy && <ProofView proof={proof} verification={result} />}
+        {proof && !busy && <ProofView proof={proof} verification={result} untrusted />}
       </main>
       <SiteFooter />
       <style>{`

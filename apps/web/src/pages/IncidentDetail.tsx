@@ -59,8 +59,12 @@ export default function IncidentDetail() {
   const { user, canOperate } = useAuth()
   const ws = user?.workspace_id ?? ''
   const navigate = useNavigate()
-  const tlq = useQuery({ queryKey: ['timeline', ws, incidentId], queryFn: () => api.getTimeline(ws, incidentId), enabled: !!ws, refetchInterval: 10000 })
-  const detail = useQuery({ queryKey: ['incident', ws, incidentId], queryFn: () => api.getIncident(ws, incidentId), enabled: !!ws, refetchInterval: 10000 })
+  // Poll only while the incident is still open; a closed incident's history does not change.
+  const detail = useQuery({ queryKey: ['incident', ws, incidentId], queryFn: () => api.getIncident(ws, incidentId), enabled: !!ws,
+    refetchInterval: (q) => (q.state.data?.incident.closed_at || q.state.error ? false : 10000) })
+  const closed = !!detail.data?.incident.closed_at
+  const tlq = useQuery({ queryKey: ['timeline', ws, incidentId], queryFn: () => api.getTimeline(ws, incidentId), enabled: !!ws,
+    refetchInterval: (q) => (closed || q.state.error ? false : 10000) })
   const tl = tlq.data
   const [t, setT] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -134,7 +138,7 @@ export default function IncidentDetail() {
               <span>{clock(range[0])}</span><span>{clock(range[1])}</span>
             </div>
             {s && (
-              <dl className="tm-readout" aria-live="polite">
+              <dl className="tm-readout" aria-live={playing ? 'off' : 'polite'}>
                 {([['Primary', s.health.toLowerCase()], ['Saved', s.saved], ['Waiting', s.waiting], ['Delivered', s.delivered], ['Reviewed', s.reviewed]] as const).map(([k, v]) => (
                   <div className="stat" key={k} style={{ display: 'flex', flexDirection: 'column-reverse' }}>
                     <dt className="stat-l">{k}</dt><dd className="stat-n" style={{ margin: 0, fontSize: 28 }}>{v}</dd>

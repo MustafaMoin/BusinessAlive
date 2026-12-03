@@ -113,7 +113,8 @@ async def test_signed_proof_report_for_real_outage(db, primary, worker, client_f
 async def test_sandbox_is_isolated_and_expires(db, primary, worker, client_factory, make_tenant):
     other = await make_tenant(probe=True)
     c = client_factory()
-    r = await c.post("/api/v1/sandbox")
+    assert (await c.post("/api/v1/sandbox")).status_code == 403  # login-CSRF guard: header required
+    r = await c.post("/api/v1/sandbox", headers={"X-Requested-With": "businessalive"})
     assert r.status_code == 201, r.text
     s = r.json()
     assert s["sandbox"] and s["demo"] and s["role"] == "owner" and s["workspace_slug"].startswith("sbx-")
@@ -135,6 +136,12 @@ async def test_sandbox_is_isolated_and_expires(db, primary, worker, client_facto
         await ss.commit()
     assert (await c.get(f"{base}/overview")).status_code == 410
     assert (await c.get("/api/v1/auth/session")).status_code == 410
+    # An expired sandbox no longer takes customer requests it would never deliver.
+    from app.api.v1 import public as public_mod
+    public_mod.invalidate_slug_cache()
+    r = await client_factory().post(f"/api/v1/public/{s['workspace_slug']}/intents", json=booking(),
+                                    headers={"Idempotency-Key": str(uuid.uuid4())})
+    assert r.status_code == 410 and r.json()["error"]["code"] == "SANDBOX_EXPIRED"
 
 
 async def test_chaos_worker_crash_is_recovered_without_duplicate(db, primary, worker, client_factory, make_tenant):

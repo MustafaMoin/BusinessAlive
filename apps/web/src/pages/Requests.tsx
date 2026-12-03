@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
@@ -58,9 +58,22 @@ export default function Requests() {
     onSuccess: onActionDone,
   })
   const actionError = (retryMutation.error || reviewMutation.error) as Error | null
+  const openAction = (type: 'retry' | 'review', intentId: string) => {
+    retryMutation.reset()
+    reviewMutation.reset()
+    setActionReason('')
+    setActionModal({ type, intentId })
+  }
+  // Return focus to the row's View button when the drawer closes (WCAG 2.4.3).
+  const opener = useRef<HTMLElement | null>(null)
+  const closeDrawer = () => {
+    setSelectedIntent(null)
+    setTimeout(() => opener.current?.focus(), 0)
+  }
 
   const viewDetail = async (intent: IntentRow) => {
     setDetailError('')
+    opener.current = document.activeElement as HTMLElement | null
     try {
       setSelectedIntent(await api.getIntentDetail(user!.workspace_id, intent.id))
     } catch (e) {
@@ -89,12 +102,13 @@ export default function Requests() {
   }
   const header = (
     <>
-      <div className="page-header">
-        <h1 className="page-title">Request Ledger</h1>
-        <p className="page-description">
-          Track and manage customer requests through the continuity workflow.
-        </p>
-      </div>
+      <header className="ph">
+        <div>
+          <p className="eyebrow">Request ledger</p>
+          <h1>Every request, <em>accounted for.</em></h1>
+          <p className="lede">Each customer request saved by BusinessAlive, its delivery state and every attempt.</p>
+        </div>
+      </header>
       {canOperate && (
         <div className="tabs" role="tablist" aria-label="Request views">
           <button role="tab" className="tab" aria-selected={tab === 'ledger'} onClick={() => switchTab('ledger')}>All requests</button>
@@ -234,13 +248,13 @@ export default function Requests() {
       
       {/* Detail Drawer */}
       {selectedIntent && (
-        <div className="drawer-overlay" onClick={() => setSelectedIntent(null)}>
+        <div className="drawer-overlay" onClick={closeDrawer}>
           <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"
                onClick={(e) => e.stopPropagation()}
-               onKeyDown={(e) => { if (e.key === 'Escape') setSelectedIntent(null) }}>
+               onKeyDown={(e) => { if (e.key === 'Escape' && !actionModal) closeDrawer() }}>
             <div className="drawer-header">
               <h2 id="drawer-title" style={{ fontSize: 20 }}>Request details</h2>
-              <button className="modal-close" onClick={() => setSelectedIntent(null)} aria-label="Close" autoFocus>
+              <button className="modal-close" onClick={closeDrawer} aria-label="Close" autoFocus>
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
@@ -320,13 +334,13 @@ export default function Requests() {
                 <>
                   <button 
                     className="btn btn-outline"
-                    onClick={() => setActionModal({ type: 'retry', intentId: selectedIntent.record.id })}
+                    onClick={() => openAction('retry', selectedIntent.record.id)}
                   >
                     <RefreshCw size={16} aria-hidden="true" /> Retry delivery
                   </button>
                   <button 
                     className="btn btn-danger"
-                    onClick={() => setActionModal({ type: 'review', intentId: selectedIntent.record.id })}
+                    onClick={() => openAction('review', selectedIntent.record.id)}
                   >
                     <AlertTriangle size={16} aria-hidden="true" /> Mark reviewed
                   </button>
@@ -343,13 +357,15 @@ export default function Requests() {
       {/* Action Modal */}
       {actionModal && (
         <div className="modal-overlay" onClick={() => setActionModal(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="action-title"
+               onClick={(e) => e.stopPropagation()}
+               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setActionModal(null) } }}>
             <div className="modal-header">
-              <h2 className="modal-title">
-                {actionModal.type === 'retry' ? 'Retry Request' : 'Mark as Reviewed'}
+              <h2 className="modal-title" id="action-title">
+                {actionModal.type === 'retry' ? 'Retry request' : 'Mark as reviewed'}
               </h2>
-              <button className="modal-close" onClick={() => setActionModal(null)}>
-                <X size={20} />
+              <button className="modal-close" onClick={() => setActionModal(null)} aria-label="Close">
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
             <div className="modal-body">
@@ -374,6 +390,7 @@ export default function Requests() {
                   onChange={(e) => setActionReason(e.target.value)}
                   placeholder="Enter reason for this action..."
                   required
+                  autoFocus
                 />
               </div>
             </div>
@@ -390,7 +407,7 @@ export default function Requests() {
                 }}
                 disabled={actionReason.trim().length < 3 || retryMutation.isPending || reviewMutation.isPending}
               >
-                {actionModal.type === 'retry' ? 'Retry' : 'Mark Reviewed'}
+                {actionModal.type === 'retry' ? 'Retry' : 'Mark reviewed'}
               </button>
             </div>
           </div>

@@ -29,6 +29,12 @@ class Settings(BaseSettings):
 
     # Public intake rate limit (per client IP + slug, in-process; P0 only)
     intake_rate_per_minute: int = 30
+    # Sign-in attempts per minute per (IP, email); per IP allows three times this.
+    login_rate_per_minute: int = 30
+    # Largest accepted request body (bytes). Every API body is small JSON.
+    max_body_bytes: int = 65536
+    # Synthetic requests a sandbox may hold in total (burst + public form).
+    sandbox_max_intents: int = 500
 
     demo_mode: bool = False
 

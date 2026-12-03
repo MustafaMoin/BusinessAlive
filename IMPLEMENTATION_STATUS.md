@@ -8,8 +8,8 @@ only what has run, with the command and its output file.
 ## Evidence
 | Evidence | Command | Result | File |
 |---|---|---|---|
-| Backend tests: property + integration on real Postgres (local Docker `test-db`), with a real primary process that is killed and restarted | `python -m pytest -v` (with `TEST_DATABASE_URL`) | **45 passed** (1m40s) | `docs/evidence-pytest.txt` |
-| Browser tests: axe WCAG 2.2 A/AA + best-practice scans on all 12 P0 routes plus `/verify`, `/app/proof` and the outage inbox at 320/360/375/768/1440 px with real phone emulation (touch, DPR 3), 200% zoom reflow, screen-reader structure (landmarks, one h1, heading order, names), 24px touch targets, keyboard sign-in, route guards, viewer permissions, real intake→receipt, reduced motion, and the full sandbox mission (outage → inbox → recovery → time machine → signed proof → public verify) | `cd apps/web; npx playwright test` | **113 passed** (6.0m) | `docs/evidence-ui.txt` |
+| Backend tests: property + integration on real Postgres (local Docker `test-db`), with a real primary process that is killed and restarted | `python -m pytest -v` (with `TEST_DATABASE_URL`) | **51 passed** (54s) | `docs/evidence-pytest.txt` |
+| Browser tests: axe WCAG 2.2 A/AA + best-practice scans on all 12 P0 routes plus `/verify`, `/app/proof` and the outage inbox at 320/360/375/768/1440 px with real phone emulation (touch, DPR 3), 200% zoom reflow, screen-reader structure (landmarks, one h1, heading order, names), 24px touch targets, keyboard sign-in, route guards, viewer permissions, real intake→receipt, reduced motion, and the full sandbox mission (outage → inbox → recovery → time machine → signed proof → public verify) | `cd apps/web; npx playwright test` | **114 passed** (4.7m) | `docs/evidence-ui.txt` |
 | Live outage walkthrough (API + worker + primary running) | `python scripts/smoke.py` | **PASS**: offline detected, 3 requests held, recovered, incident CLOSED, primary gained exactly 4 records for 4 requests | `docs/evidence-live-walkthrough.txt` |
 | Intake benchmark, NFR-03 | `python scripts/bench.py intake` | 600/600 accepted. p50 313 ms, **p95 1347 ms** (target 500: not met) | `docs/evidence-bench-intake.txt` |
 | Recovery benchmark, NFR-05 | `python scripts/bench.py recovery` | 100 queued intents delivered **22.0 s** after recovery detection (target 60 s: met) | `docs/evidence-bench-recovery.txt` |
@@ -47,6 +47,9 @@ latency is the floor for every committed request and dominates all timings above
 | FR-20 Accessibility/responsive | Verified (automated) | axe: 0 serious/critical violations on 12 routes × 3 widths. No horizontal overflow. Skip link, keyboard menu with Escape and focus return, reduced motion. 200% zoom reflow and screen-reader structure are tested automatically on every route. Phones get a step-list topology and stacked request cards. Screenshots: `docs/screens/`. **Limit: this is not a human listening test with NVDA/JAWS.** |
 | FR-21 Optional AI | Not built (optional) | — |
 | FR-22 Evidence/onboarding | Verified | README run guide, seed, smoke, bench, adapter contract in `/docs`, ADRs, this file. |
+
+## Platform audit
+Three independent reviews (security, correctness, UI/UX) and the fixes are in `docs/audit-2026-12-03.md`, with the open items.
 
 ## ADR-0003 features (beyond P0)
 | Feature | Status | Evidence / notes |

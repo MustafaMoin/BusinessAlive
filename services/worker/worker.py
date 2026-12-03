@@ -266,13 +266,15 @@ class Worker:
                   SELECT i.id FROM intents i JOIN due d ON d.id = i.id
                   LEFT JOIN inflight f ON f.integration_id = d.integration_id
                   WHERE d.rn <= :per - coalesce(f.n, 0)
+                    -- re-checked on the locked row version: the `due` snapshot may predate another worker's claim
+                    AND i.status IN ('PENDING','RETRY_WAIT') AND i.next_attempt_at <= now()
                   ORDER BY i.next_attempt_at, i.created_at
                   LIMIT :lim FOR UPDATE OF i SKIP LOCKED),
                 upd AS (
                   UPDATE intents SET status = 'DELIVERING', lease_token = gen_random_uuid(),
                          lease_until = now() + make_interval(secs => :lease), attempts = intents.attempts + 1,
                          updated_at = now()
-                  FROM c WHERE intents.id = c.id
+                  FROM c WHERE intents.id = c.id AND intents.status IN ('PENDING','RETRY_WAIT')
                   RETURNING intents.id, intents.workspace_id, intents.integration_id, intents.payload,
                             intents.payload_hash, intents.attempts, intents.lease_token),
                 att AS (
@@ -402,13 +404,18 @@ class Worker:
                 WHERE n.id IN (SELECT id FROM notifications WHERE status = 'pending' AND next_attempt_at <= now()
                                ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED)
                   AND w.id = n.workspace_id
-                RETURNING n.id, n.to_email, n.subject, n.body, n.attempts, w.sandbox"""))).mappings().all()
+                RETURNING n.id, n.to_email, n.subject, n.body, n.attempts, w.sandbox, w.demo"""))).mappings().all()
+        # Demo workspaces have publicly known logins, so anyone could point their alerts at a stranger.
+        # They only send to addresses the operator allow-lists in ALERT_DEMO_RECIPIENTS.
+        demo_ok = {a.strip().lower() for a in os.getenv("ALERT_DEMO_RECIPIENTS", "").split(",") if a.strip()}
         for n in rows:
             status, err, provider_id = "sent", None, None
             if n["sandbox"]:
                 status, err = "skipped", "sandbox workspaces never send email"
             elif not (settings.resend_api_key and settings.alert_from_email):
                 status, err = "skipped", "no email provider configured (RESEND_API_KEY, ALERT_FROM_EMAIL)"
+            elif n["demo"] and n["to_email"].lower() not in demo_ok:
+                status, err = "skipped", "demo workspace: recipient not in ALERT_DEMO_RECIPIENTS"
             else:
                 try:
                     import httpx
@@ -420,7 +427,8 @@ class Worker:
                                                   "subject": n["subject"], "text": n["body"]})
                     if r.status_code < 300:
                         provider_id = (r.json() or {}).get("id")
-                    elif r.status_code == 429 or r.status_code >= 500:
+                    elif r.status_code in (409, 429) or r.status_code >= 500:
+                        # 409: Resend is still processing the same idempotency key; ask again later.
                         status, err = ("failed" if n["attempts"] >= 5 else "pending"), f"HTTP_{r.status_code}"
                     else:
                         status, err = "failed", f"HTTP_{r.status_code}"
@@ -451,7 +459,9 @@ async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = get_settings()
     settings.require()
-    engine = make_engine(settings.database_url, settings.db_schema, pre_ping=False)
+    # Every in-flight delivery finalizes on its own connection; size the pool so finalize never waits for one.
+    engine = make_engine(settings.database_url, settings.db_schema, pre_ping=False,
+                         pool_size=int(os.getenv("DB_POOL_SIZE", str(GLOBAL_POOL + 4))))
     # Start only when the schema is ready (protocol: worker starts only if DB ready).
     while True:
         try:

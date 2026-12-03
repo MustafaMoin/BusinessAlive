@@ -20,10 +20,10 @@ export default function Demo() {
   const navigate = useNavigate()
   const enabled = !!user?.demo && canOperate
 
-  const demo = useQuery({ queryKey: ['demo', ws], queryFn: () => api.getDemo(ws), enabled, refetchInterval: 2500 })
-  const overview = useQuery({ queryKey: ['overview', ws, '24h'], queryFn: () => api.getOverview(ws, '24h'), enabled, refetchInterval: 2500 })
-  const incidents = useQuery({ queryKey: ['incidents', ws, ''], queryFn: () => api.getIncidents(ws), enabled, refetchInterval: 4000 })
-  const proofs = useQuery({ queryKey: ['proofs', ws], queryFn: () => api.listProofs(ws), enabled, refetchInterval: 8000 })
+  const demo = useQuery({ queryKey: ['demo', ws], queryFn: () => api.getDemo(ws), enabled, refetchInterval: (q) => (q.state.error ? false : 2500) })
+  const overview = useQuery({ queryKey: ['overview', ws, '24h'], queryFn: () => api.getOverview(ws, '24h'), enabled, refetchInterval: (q) => (q.state.error ? false : 2500) })
+  const incidents = useQuery({ queryKey: ['incidents', ws, ''], queryFn: () => api.getIncidents(ws), enabled, refetchInterval: (q) => (q.state.error ? false : 4000) })
+  const proofs = useQuery({ queryKey: ['proofs', ws], queryFn: () => api.listProofs(ws), enabled, refetchInterval: (q) => (q.state.error ? false : 8000) })
 
   const refresh = () => ['demo', 'overview', 'intents', 'incidents'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }))
   const fault = useMutation({ mutationFn: (m: DemoMode) => api.setDemoFault(ws, m), onSuccess: (d) => { qc.setQueryData(['demo', ws], d); refresh() } })
@@ -82,6 +82,12 @@ export default function Demo() {
       </header>
 
       {err && <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{err.message}</div>}
+      {(demo.isError || overview.isError || incidents.isError) && (
+        <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
+          Live state could not be loaded: {((demo.error || overview.error || incidents.error) as Error).message}{' '}
+          <button className="btn btn-ghost" onClick={() => { demo.refetch(); overview.refetch(); incidents.refetch(); proofs.refetch() }}>Try again</button>
+        </div>
+      )}
 
       <div className="lab-grid">
         <section className="panel-dark" aria-labelledby="mission-title">

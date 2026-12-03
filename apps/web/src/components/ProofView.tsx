@@ -17,9 +17,13 @@ const VERDICT: Record<string, [string, string]> = {
   issues_found: ['Issues', 'found.'],
 }
 
-export default function ProofView({ proof, verification }: { proof: ProofOut; verification?: ProofVerify | null }) {
+/** untrusted: the report came from a link or file, so its own verdict is shown only after the server confirms
+ * the signature and the record. Otherwise the headline says it is not verified. */
+export default function ProofView({ proof, verification, untrusted = false }:
+  { proof: ProofOut; verification?: ProofVerify | null; untrusted?: boolean }) {
   const r = proof.report
-  const [a, b] = VERDICT[r.verdict] ?? ['Report', '']
+  const authentic = !!verification && verification.signature_valid && verification.report_on_record
+  const [a, b] = untrusted && !authentic ? ['Not', 'verified.'] : VERDICT[r.verdict] ?? ['Report', '']
   const [copied, setCopied] = useState('')
   const copyLink = async () => {
     const link = `${window.location.origin}${proof.share_path}`
@@ -67,8 +71,16 @@ export default function ProofView({ proof, verification }: { proof: ProofOut; ve
         </div>
         <h2 id={`verdict-${r.report_id}`} className="verdict">{a} <em>{b}</em></h2>
         {verification && (
-          <p role="status" className={`proof-verify ${verification.signature_valid && verification.report_on_record ? 'ok' : 'bad'}`}>
-            {verification.signature_valid && verification.report_on_record ? '✓ ' : '✕ '}{verification.message}
+          <p role="status" className={`proof-verify ${authentic ? 'ok' : 'bad'}`}>
+            {authentic ? '✓ ' : '✕ '}{verification.message}
+          </p>
+        )}
+        {untrusted && !verification && (
+          <p role="status" className="proof-verify bad">✕ This report could not be checked against the server, so its contents are unconfirmed.</p>
+        )}
+        {untrusted && !authentic && (
+          <p className="text-sm" style={{ marginTop: 8, color: 'var(--color-dark-muted, #b8c4bb)' }}>
+            The figures below are what the report claims. Do not rely on them.
           </p>
         )}
         <dl className="stat-grid" style={{ marginTop: 28 }}>

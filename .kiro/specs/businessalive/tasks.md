@@ -23,5 +23,5 @@
 - [x] 19. Outage time machine, outage inbox, impact estimate settings.
 - [x] 20. Embed status endpoint + embed.js; alert outbox with Resend sender (sending itself unverified: no domain/key yet).
 - [x] 21. Browser test of the full sandbox mission and axe on all new routes (113 Playwright tests pass).
-- [ ] 22. Deep audit of the whole platform and fixes.
+- [x] 22. Deep audit of the whole platform and fixes (docs/audit-2026-12-03.md; open items listed there).
 Do not mark tasks checked until actual evidence passes. P1/P2 remain backlog.

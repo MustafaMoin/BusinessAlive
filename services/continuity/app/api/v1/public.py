@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, Header, Request, Response
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import (CanonicalizationError, canonical_payload, compute_payload_hash,
                            generate_receipt_token, hash_receipt_token)
+from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app import db as dbmod
@@ -41,20 +42,9 @@ STATUS_MESSAGES = {
 }
 
 # --- Minimal in-process rate limiter (P0; per process, not shared across replicas) ---------
-_hits: dict[tuple[str, str], deque] = defaultdict(deque)
-
-
 def _rate_limit(request: Request, slug: str) -> None:
-    limit = get_settings().intake_rate_per_minute
-    key = (request.client.host if request.client else "unknown", slug)
-    now = time.monotonic()
-    q = _hits[key]
-    while q and now - q[0] > 60:
-        q.popleft()
-    if len(q) >= limit:
-        raise ApiError(429, "RATE_LIMITED", "Too many requests. Please wait a minute and try again.",
-                       headers={"Retry-After": "60"})
-    q.append(now)
+    ratelimit.hit(("public", ratelimit.client_ip(request), slug), get_settings().intake_rate_per_minute, 60,
+                  "Too many requests. Please wait a minute and try again.")
 
 
 async def _workspace_and_integration(db: AsyncSession, slug: str):
@@ -64,6 +54,10 @@ async def _workspace_and_integration(db: AsyncSession, slug: str):
     )).first()
     if row is None:
         raise ApiError(404, "NOT_FOUND", "Business not found")
+    ws = row[0]
+    if ws.sandbox and ws.expires_at and ws.expires_at <= datetime.now(timezone.utc):
+        # The worker no longer delivers for an expired sandbox, so do not accept requests it would strand.
+        raise ApiError(410, "SANDBOX_EXPIRED", "This demo sandbox has expired.")
     return row
 
 
@@ -88,16 +82,16 @@ async def _intake_target(db: AsyncSession, slug: str) -> tuple[uuid.UUID, uuid.U
     return target
 
 
-async def insert_intent(stmt) -> Optional[uuid.UUID]:
+async def insert_intent(stmt):
     """Single-statement autocommit INSERT ... ON CONFLICT DO NOTHING RETURNING id.
 
     Postgres commits an autocommit statement before it returns its result, so a returned id means the
     request is durable. One network round trip instead of BEGIN + INSERT + COMMIT. Returns None when
-    the (workspace_id, client_key) row already exists.
+    the (workspace_id, client_key) row already exists, otherwise the (id, created_at) row.
     """
     async with dbmod.engine.connect() as conn:
         conn = await conn.execution_options(isolation_level="AUTOCOMMIT")
-        return (await conn.execute(stmt)).scalar_one_or_none()
+        return (await conn.execute(stmt)).one_or_none()
 
 
 @router.get("/{slug}", response_model=PublicBusiness)
@@ -154,8 +148,8 @@ async def submit_intent(
         kind=body.kind, payload=payload, payload_hash=payload_hash,
         receipt_hash=hash_receipt_token(new_token), receipt_key_version=version,
         receipt_expires_at=now + timedelta(days=settings.receipt_ttl_days),
-        status="PENDING", attempts=0, next_attempt_at=now, created_at=now, updated_at=now,
-    ).on_conflict_do_nothing(index_elements=["workspace_id", "client_key"]).returning(Intent.id)
+        status="PENDING", attempts=0, next_attempt_at=func.now(), created_at=func.now(), updated_at=func.now(),
+    ).on_conflict_do_nothing(index_elements=["workspace_id", "client_key"]).returning(Intent.id, Intent.created_at)
 
     try:
         inserted = await insert_intent(stmt)  # committed when this returns (FR-06)
@@ -178,7 +172,7 @@ async def submit_intent(
                        headers={"Retry-After": "5"})
 
     # Values are exactly what was committed above; no extra round trip needed.
-    return IntakeAck(reference=new_id, status="PENDING", received_at=now,
+    return IntakeAck(reference=new_id, status="PENDING", received_at=inserted.created_at,
                      message=STATUS_MESSAGES["PENDING"], receipt_token=new_token)
 
 
@@ -206,12 +200,12 @@ async def create_intent(db: AsyncSession, slug: str, body_dict: dict, key: uuid.
         payload_hash=compute_payload_hash(payload, integ_id), receipt_hash=hash_receipt_token(token),
         receipt_key_version=settings.receipt_key_version,
         receipt_expires_at=now + timedelta(days=settings.receipt_ttl_days), status="PENDING", attempts=0,
-        next_attempt_at=now, created_at=now, updated_at=now,
-    ).on_conflict_do_nothing(index_elements=["workspace_id", "client_key"]).returning(Intent.id)
+        next_attempt_at=func.now(), created_at=func.now(), updated_at=func.now(),
+    ).on_conflict_do_nothing(index_elements=["workspace_id", "client_key"]).returning(Intent.id, Intent.created_at)
     inserted = await insert_intent(stmt)
     if inserted is None:
         raise ApiError(409, "IDEMPOTENCY_CONFLICT", "Key already used.")
-    return inserted
+    return inserted.id
 
 
 @router.post("/receipt", response_model=Receipt)

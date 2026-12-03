@@ -37,8 +37,8 @@ export default function OutageInbox({ workspaceId }: { workspaceId: string }) {
     <section aria-labelledby="inbox-h">
       <h2 id="inbox-h" className="sr-only">Requests waiting for delivery</h2>
       <p className="text-muted" style={{ marginBottom: 16 }}>
-        {items.length} request{items.length === 1 ? '' : 's'} saved while your system was unavailable. They will be
-        delivered automatically when it recovers; you can contact customers now if you prefer.
+        {items.length} request{items.length === 1 ? '' : 's'} not yet in your system. Waiting items retry automatically when
+        it recovers; items marked “Needs your review” will not. You can contact customers now if you prefer.
       </p>
       <ul className="inbox-list">
         {items.map((it) => <InboxCard key={it.id} item={it} />)}

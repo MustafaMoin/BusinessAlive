@@ -41,7 +41,7 @@ def wait(desc: str, fn, timeout: float = 180, every: float = 2):
     sys.exit(1)
 
 
-r = c.post("/api/v1/sandbox")
+r = c.post("/api/v1/sandbox", headers={"X-Requested-With": "businessalive"})
 check(r.status_code == 201 or r.status_code == 200, f"sandbox created ({r.status_code})")
 s = r.json()
 ws, csrf = s["workspace_id"], s["csrf_token"]

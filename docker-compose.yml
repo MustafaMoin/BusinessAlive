@@ -29,6 +29,9 @@ services:
       SANDBOX_MAX_ACTIVE: ${SANDBOX_MAX_ACTIVE:-200}
       SANDBOX_PER_IP_PER_HOUR: ${SANDBOX_PER_IP_PER_HOUR:-5}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      LOGIN_RATE_PER_MINUTE: ${LOGIN_RATE_PER_MINUTE:-30}
+      SANDBOX_MAX_INTENTS: ${SANDBOX_MAX_INTENTS:-500}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     depends_on:
       continuity-db: { condition: service_healthy }
     healthcheck:
@@ -50,6 +53,7 @@ services:
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       ALERT_FROM_EMAIL: ${ALERT_FROM_EMAIL:-}
+      ALERT_DEMO_RECIPIENTS: ${ALERT_DEMO_RECIPIENTS:-}
     depends_on:
       continuity-api: { condition: service_healthy }
     restart: unless-stopped

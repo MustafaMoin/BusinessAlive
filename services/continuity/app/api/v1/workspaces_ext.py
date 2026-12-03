@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import and_, select, text
+from sqlalchemy import and_, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import primary_client, proof
@@ -22,18 +22,18 @@ from app.models.schemas import (ChainStatus, DemoBurst, InboxItem, IntentRow, No
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["workspaces"])
 
 
-def _settings_out(ws) -> WorkspaceSettingsOut:
+def _settings_out(ws, role: str = "owner") -> WorkspaceSettingsOut:
     s = get_settings()
     return WorkspaceSettingsOut(name=ws.name, slug=ws.slug, demo=ws.demo, sandbox=ws.sandbox, expires_at=ws.expires_at,
                                 avg_request_value_cents=ws.avg_request_value_cents, currency=ws.currency,
-                                alert_email=ws.alert_email,
+                                alert_email=ws.alert_email if role in ("owner", "operator") else None,
                                 email_provider_configured=bool(s.resend_api_key and s.alert_from_email))
 
 
 # --- settings / impact ------------------------------------------------------------------------
 @router.get("/settings", response_model=WorkspaceSettingsOut)
 async def get_settings_(ctx: TenantCtx = Depends(tenant())):
-    return _settings_out(ctx.workspace)
+    return _settings_out(ctx.workspace, ctx.role)
 
 
 @router.patch("/settings", response_model=WorkspaceSettingsOut)
@@ -186,6 +186,13 @@ async def demo_burst(body: DemoBurst, ctx: TenantCtx = Depends(tenant("owner", "
     from app.models import AuditEvent
     from app.models.schemas import NOTICE_VERSION
     ws_id, user_id, slug = ctx.workspace.id, ctx.user.id, ctx.workspace.slug  # read before the session is reset
+    if ctx.workspace.sandbox:
+        # Anonymous visitors own sandboxes: bound how much synthetic data one can create.
+        from app.core import ratelimit
+        ratelimit.hit(("burst", str(ws_id)), 6, 60, "Too many bursts. Wait a minute.")
+        held = (await db.execute(select(func.count()).select_from(Intent).where(Intent.workspace_id == ws_id))).scalar()
+        if held + body.count > get_settings().sandbox_max_intents:
+            raise ApiError(429, "SANDBOX_FULL", "This sandbox holds the maximum number of requests. Start a new one.")
     made = []
     for i in range(body.count):
         payload = {"kind": "booking", "name": f"Synthetic customer {i + 1:02d}", "email": "synthetic@example.com",

@@ -94,24 +94,30 @@ export default function Settings() {
           <p className="text-sm" style={{ marginTop: 4 }}>
             The average value turns saved requests into an estimate on proof reports. It is your own number and is always labelled as an estimate.
           </p>
-          <form className="settings-form" onSubmit={(e) => { e.preventDefault(); setSaved(''); if (!valueInvalid) save.mutate() }} noValidate>
+          {settings.isError && (
+            <div className="alert alert-error" role="alert" style={{ marginTop: 12 }}>
+              Could not load the current settings, so they cannot be edited right now.{' '}
+              <button className="btn btn-ghost" onClick={() => settings.refetch()}>Try again</button>
+            </div>
+          )}
+          <form className="settings-form" onSubmit={(e) => { e.preventDefault(); setSaved(''); if (!valueInvalid && s) save.mutate() }} noValidate>
             <div className="form-group">
               <label className="label" htmlFor="avg">Average value of one request</label>
               <input id="avg" className={`input ${valueInvalid ? 'input-error' : ''}`} inputMode="decimal" value={value}
-                     onChange={(e) => setValue(e.target.value)} disabled={!isOwner} placeholder="e.g. 45.00"
+                     onChange={(e) => setValue(e.target.value)} disabled={!isOwner || !s} placeholder="e.g. 45.00"
                      aria-invalid={valueInvalid} aria-describedby={valueInvalid ? 'avg-err' : undefined} />
               {valueInvalid && <div id="avg-err" className="error-message">Enter a number of zero or more.</div>}
             </div>
             <div className="form-group">
               <label className="label" htmlFor="cur">Currency</label>
-              <select id="cur" className="input select" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={!isOwner}>
+              <select id="cur" className="input select" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={!isOwner || !s}>
                 {['USD', 'EUR', 'GBP', 'PKR', 'INR', 'AED', 'SAR', 'CAD', 'AUD'].map((c) => <option key={c}>{c}</option>)}
               </select>
             </div>
             <div className="form-group">
               <label className="label" htmlFor="alert">Alert email</label>
               <input id="alert" type="email" autoComplete="email" className="input" value={email}
-                     onChange={(e) => setEmail(e.target.value)} disabled={!isOwner} placeholder="owner@yourbusiness.com" />
+                     onChange={(e) => setEmail(e.target.value)} disabled={!isOwner || !s} placeholder="owner@yourbusiness.com" />
               <p className="text-sm" style={{ marginTop: 6 }}>
                 {s?.sandbox ? 'Sandboxes never send real email; alerts are listed below instead.'
                   : s?.email_provider_configured ? 'Emails are sent when an outage starts, when recovery begins and when it completes.'
@@ -119,7 +125,7 @@ export default function Settings() {
               </p>
             </div>
             {isOwner ? (
-              <button className="btn btn-ink" type="submit" disabled={save.isPending || valueInvalid}>{save.isPending ? 'Saving…' : 'Save'}</button>
+              <button className="btn btn-ink" type="submit" disabled={save.isPending || valueInvalid || !s}>{save.isPending ? 'Saving…' : 'Save'}</button>
             ) : <p className="text-sm">Only the owner can change these.</p>}
             <p role="status" className="text-sm" style={{ marginTop: 8 }}>{saved}</p>
             {save.isError && <div className="alert alert-error" role="alert">{(save.error as Error).message}</div>}
@@ -147,7 +153,7 @@ export default function Settings() {
         )}
 
         <section aria-labelledby="policy-title" style={{ gridColumn: '1 / -1' }}>
-          <div className="ruled-head"><h2 id="policy-title">Continuity policy</h2><span className="eyebrow">Read-only</span></div>
+          <div className="ruled-head"><h2 id="policy-title">Continuity policy</h2><span className="eyebrow">Default values · read-only</span></div>
           <dl className="kv">{POLICY.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </section>
       </div>

@@ -10,7 +10,7 @@ export function useAuth() {
       try {
         return await api.getSession()
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null
+        if (e instanceof ApiError && (e.status === 401 || e.status === 410)) return null
         throw e
       }
     },

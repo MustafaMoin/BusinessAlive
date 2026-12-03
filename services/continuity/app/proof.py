@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import compute_payload_hash
 from app.core.config import get_settings
 
 REPORT_VERSION = 1
@@ -171,6 +172,16 @@ async def measure(db: AsyncSession, workspace, *, incident_id: Optional[uuid.UUI
         f"SELECT id, payload_hash FROM intents WHERE workspace_id = :ws AND status = 'DELIVERED' AND {conds}"),
         params)).all()]
     delivered_ids = delivered
+    # Integrity: recompute each stored request's content hash (protocol §1). Detects payloads edited after intake.
+    rows = (await db.execute(text(f"SELECT payload, payload_hash, integration_id FROM intents "
+                                  f"WHERE workspace_id = :ws AND {conds}"), params)).all()
+    altered = sum(1 for p, h, g in rows if compute_payload_hash(p, g) != h)
+    if incident is None:
+        open_incidents = (await db.execute(text("SELECT count(*) FROM incidents WHERE workspace_id = :ws "
+                                                "AND closed_at IS NULL"), {"ws": ws})).scalar()
+        older_waiting = (await db.execute(text("""SELECT count(*) FROM intents WHERE workspace_id = :ws AND created_at < :a
+                                                  AND status IN ('PENDING','DELIVERING','RETRY_WAIT','NEEDS_REVIEW')"""),
+                                          {"ws": ws, "a": start})).scalar()
     pv = None
     if primary_verify is not None:
         try:
@@ -193,7 +204,7 @@ async def measure(db: AsyncSession, workspace, *, incident_id: Optional[uuid.UUI
             "backlog_drained_at": _iso(c["last_ack"]) if c["pending"] == 0 and c["needs_review"] == 0 else None,
             "drain_seconds": (_secs(incident["recovery_cutoff"], c["last_ack"])
                               if incident["recovery_cutoff"] and c["last_ack"] and c["last_ack"] > incident["recovery_cutoff"]
-                              and c["pending"] == 0 else None),
+                              and c["pending"] == 0 and c["needs_review"] == 0 else None),
             "incident_closed_at": _iso(incident["closed_at"]),
         })
     recovery["p50_request_lag_seconds"] = round(float(c["p50_lag"]), 1) if c["p50_lag"] is not None else None
@@ -210,13 +221,15 @@ async def measure(db: AsyncSession, workspace, *, incident_id: Optional[uuid.UUI
     def check(cid, label, ok):
         return {"id": cid, "label": label, "result": "pass" if ok is True else "fail" if ok is False else "not_verifiable"}
 
-    incident_closed = (incident is None) or incident["status"] in ("CLOSED", "CLOSED_WITH_REVIEW")
+    # A window report is only "complete" if no incident is open and nothing older is still waiting.
+    incident_closed = (open_incidents == 0 and older_waiting == 0) if incident is None \
+        else incident["status"] in ("CLOSED", "CLOSED_WITH_REVIEW")
     checks = [
-        check("every_request_accounted", "Every accepted request has a durable record and a known state",
-              accounted == accepted),
+        check("requests_unaltered", "Every saved request is unchanged since intake (content hash recomputed)",
+              (altered == 0 and accounted == accepted) if accepted else None),
         check("recovery_complete", "Nothing left waiting: all requests delivered or explicitly reviewed",
               (c["pending"] == 0 and c["needs_review"] == 0 and incident_closed) if accepted else None),
-        check("no_duplicate_records", "No duplicate records were created in the primary system",
+        check("no_duplicate_records", "The primary holds at most one record per request ID",
               (pv["duplicates"] == 0) if pv else None),
         check("primary_records_match", "Every delivered request exists in the primary with the same content hash",
               (pv["found"] == len(delivered_ids) and pv["hash_mismatches"] == 0) if pv else None),
@@ -230,7 +243,8 @@ async def measure(db: AsyncSession, workspace, *, incident_id: Optional[uuid.UUI
         "scope": scope,
         "requests": {"accepted": accepted, "delivered": c["delivered"], "reviewed_not_delivered": c["reviewed"],
                      "still_pending": c["pending"], "needs_review": c["needs_review"],
-                     "unaccounted": accepted - accounted, "delivery_attempts": int(c["attempts"])},
+                     "unaccounted": accepted - accounted, "altered": altered,
+                     "delivery_attempts": int(c["attempts"])},
         "primary": primary,
         "recovery": recovery,
         "audit_chain": {"events": chain["events"], "head_seq": chain["head_seq"], "head_hash": chain["head_hash"],

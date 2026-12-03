@@ -1,8 +1,6 @@
 """Public endpoints added in ADR-0003: embed status, proof key / verify / share, judge sandbox."""
 import secrets
-import time
 import uuid
-from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -13,6 +11,7 @@ from app import proof
 from app.api.deps import SESSION_COOKIE, csrf_for
 from app.api.v1.public import _rate_limit, _workspace_and_integration
 from app.core.auth import generate_token, hash_password, sha256_hex
+from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.db import get_db
@@ -40,14 +39,15 @@ async def public_status(slug: str, request: Request, response: Response, db: Asy
 @router.get("/proof/key")
 async def proof_key():
     return {"algorithm": "Ed25519", "key_id": proof.key_id(), "public_key": proof._b64(proof.public_key_raw()),
-            "canonicalization": "JSON, sorted keys, compact separators, UTF-8"}
+            "canonicalization": "JSON, sorted keys, compact separators, UTF-8, integral numbers written without a fraction"}
 
 
 @router.post("/proof/verify", response_model=ProofVerifyOut)
 async def proof_verify(body: ProofVerifyIn, request: Request, db: AsyncSession = Depends(get_db)):
     _rate_limit(request, "proof-verify")
     valid = proof.verify_signature(body.report, body.signature)
-    key_ok = body.report.get("signing", {}).get("key_id") == proof.key_id()
+    signing, chain = body.report.get("signing"), body.report.get("audit_chain")
+    key_ok = isinstance(signing, dict) and signing.get("key_id") == proof.key_id()
     on_record = head_ok = False
     rid = body.report.get("report_id")
     try:
@@ -58,9 +58,10 @@ async def proof_verify(body: ProofVerifyIn, request: Request, db: AsyncSession =
         rec = (await db.execute(select(ProofReport).where(ProofReport.id == rid))).scalar_one_or_none()
         on_record = bool(rec and rec.signature == body.signature)
         if rec:
-            head = body.report.get("audit_chain", {}).get("head_hash", "")
-            head_ok = head == proof.GENESIS or bool((await db.execute(select(func.count()).select_from(AuditEvent).where(
-                and_(AuditEvent.workspace_id == rec.workspace_id, AuditEvent.hash == head)))).scalar())
+            head = chain.get("head_hash") if isinstance(chain, dict) else None
+            head_ok = isinstance(head, str) and len(head) <= 128 and (head == proof.GENESIS or bool((await db.execute(
+                select(func.count()).select_from(AuditEvent).where(
+                    and_(AuditEvent.workspace_id == rec.workspace_id, AuditEvent.hash == head)))).scalar()))
     if not valid:
         msg = "Signature does not match. The report was changed after it was signed, or it was not signed here."
     elif not on_record:
@@ -86,19 +87,9 @@ async def proof_public(report_id: uuid.UUID, request: Request, response: Respons
 
 
 # --- judge sandbox ------------------------------------------------------------------------------
-_sandbox_hits: dict[str, deque] = defaultdict(deque)
-
-
 def _sandbox_rate(request: Request) -> None:
-    limit = get_settings().sandbox_per_ip_per_hour
-    ip = request.client.host if request.client else "unknown"
-    q, now = _sandbox_hits[ip], time.monotonic()
-    while q and now - q[0] > 3600:
-        q.popleft()
-    if len(q) >= limit:
-        raise ApiError(429, "RATE_LIMITED", "Too many sandboxes from this network. Try again in an hour.",
-                       headers={"Retry-After": "3600"})
-    q.append(now)
+    ratelimit.hit(("sandbox", ratelimit.client_ip(request)), get_settings().sandbox_per_ip_per_hour, 3600,
+                  "Too many sandboxes from this network. Try again in an hour.")
 
 
 @sandbox_router.post("/sandbox", response_model=SessionOut, status_code=201)
@@ -107,8 +98,14 @@ async def create_sandbox(request: Request, response: Response, db: AsyncSession 
     s = get_settings()
     if not s.sandbox_enabled:
         raise ApiError(404, "NOT_FOUND", "Sandboxes are not enabled on this server")
+    # Login-CSRF guard: a cross-site form cannot set this header, and a cross-site fetch with it needs a CORS
+    # preflight that only the configured origins pass. Without it another site could swap the visitor's session.
+    if request.headers.get("x-requested-with", "").lower() != "businessalive":
+        raise ApiError(403, "CSRF_FAILED", "Missing request header")
     _sandbox_rate(request)
     now = datetime.now(timezone.utc)
+    # Serialize sandbox creation so concurrent requests cannot overshoot the active cap.
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext('ba_sandbox_create'))"))
     active = (await db.execute(select(func.count()).select_from(Workspace).where(
         and_(Workspace.sandbox.is_(True), Workspace.expires_at > now)))).scalar()
     if active >= s.sandbox_max_active:

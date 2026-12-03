@@ -70,9 +70,13 @@ async def deliver(*, tenant_key: str, integration_id: str, external_intent_id: s
                   payload: dict, timeout: float = 8.0) -> DeliveryResult:
     body = {"tenant_key": tenant_key, "integration_id": integration_id,
             "external_intent_id": external_intent_id, "payload_hash": payload_hash, "payload": payload}
+    import asyncio
     try:
-        r = await _http().post(f"{_base()}/internal/v1/intents", json=body, headers=_headers(), timeout=timeout)
-    except httpx.TimeoutException:
+        # httpx timeouts apply per phase (pool, connect, write, read); wait_for bounds the whole call so a
+        # delivery can never outlive its lease.
+        r = await asyncio.wait_for(
+            _http().post(f"{_base()}/internal/v1/intents", json=body, headers=_headers(), timeout=timeout), timeout)
+    except (httpx.TimeoutException, asyncio.TimeoutError):
         return DeliveryResult("TRANSIENT", None, "TIMEOUT")
     except httpx.HTTPError:
         return DeliveryResult("TRANSIENT", None, "CONNECT_ERROR")

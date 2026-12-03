@@ -12,6 +12,7 @@ const PUBLIC_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/ver
 const APP_ROUTES = ['/app/overview', '/app/integrations', '/app/requests', '/app/requests?tab=inbox', '/app/incidents', '/app/audit',
   '/app/demo', '/app/proof', '/app/settings']
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'demo123'
+const API = process.env.API_URL ?? 'http://localhost:8080'
 
 async function signIn(page: Page, email = 'owner@demo.businessalive.io') {
   await page.goto('/login')
@@ -273,4 +274,30 @@ test('sandbox mission: outage, inbox, recovery, signed proof, public verify', as
   await page.goto(`/verify/${reportId}`)
   await expect(page.getByRole('status').filter({ hasText: /Authentic/ })).toBeVisible({ timeout: 20_000 })
   await audit(page, 'public verify @390')
+
+  // A downloaded report edited by hand: the page must not repeat its "verified" claim.
+  const shared = await (await page.request.get(`${API}/api/v1/public/proof/${reportId}`)).json()
+  const tampered = { report: { ...shared.report, requests: { ...shared.report.requests, accepted: 999 } },
+                     signature: shared.signature, public_key: shared.public_key }
+  await page.goto('/verify')
+  await page.getByLabel('Signed report file (.json)').setInputFiles({
+    name: 'edited.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(tampered)) })
+  await expect(page.getByRole('heading', { level: 2, name: /Not verified/ })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: /Continuity verified/ })).toHaveCount(0)
+})
+
+test('expired sandbox shows one clear screen and can start a new one', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Break it yourself/ }).click()
+  await expect(page).toHaveURL(/\/app\/demo/, { timeout: 15_000 })
+  // Simulate the server-side expiry the API reports after 24 h (410 SANDBOX_EXPIRED on workspace calls).
+  await page.route('**/api/v1/workspaces/**', (r) => r.fulfill({ status: 410, contentType: 'application/json',
+    body: JSON.stringify({ error: { code: 'SANDBOX_EXPIRED', message: 'This sandbox has expired.' } }) }))
+  await page.goto('/app/overview')
+  await expect(page.getByRole('heading', { level: 1, name: /This sandbox has expired/ })).toBeVisible({ timeout: 15_000 })
+  await audit(page, 'sandbox ended')
+  await page.unroute('**/api/v1/workspaces/**')
+  await page.getByRole('button', { name: 'Start a new sandbox' }).click()
+  await expect(page).toHaveURL(/\/app\/demo/, { timeout: 15_000 })
+  await expect(page.locator('.sandbox-strip')).toContainText('YOUR PRIVATE SANDBOX')
 })

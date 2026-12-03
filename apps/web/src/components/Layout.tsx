@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { markSandboxEnded } from '../hooks/useSandboxEnded'
 import { SiteFooter, Wordmark } from './Brand'
 
 function timeLeft(iso: string) {
@@ -17,8 +18,26 @@ export default function Layout() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const menuWrap = useRef<HTMLDivElement>(null)
+  useEffect(() => {  // close the account menu on a click or tap outside it
+    if (!menuOpen) return
+    const onDown = (e: PointerEvent) => { if (!menuWrap.current?.contains(e.target as Node)) setMenuOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [menuOpen])
 
   useEffect(() => setMenuOpen(false), [location.pathname])
+  // Live sandbox countdown; at zero the workspace is replaced by the 'sandbox ended' screen.
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!user?.sandbox || !user.expires_at) return
+    const exp = new Date(user.expires_at).getTime()
+    const id = window.setInterval(() => {
+      if (Date.now() >= exp) markSandboxEnded()
+      setTick((t) => t + 1)
+    }, 30_000)
+    return () => window.clearInterval(id)
+  }, [user?.sandbox, user?.expires_at])
 
   const navItems = [
     { to: '/app/overview', label: 'Continuity studio', show: true },
@@ -51,7 +70,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div style={{ position: 'relative' }} onKeyDown={(e) => { if (e.key === 'Escape' && menuOpen) closeMenu() }}>
+        <div ref={menuWrap} style={{ position: 'relative' }} onKeyDown={(e) => { if (e.key === 'Escape' && menuOpen) closeMenu() }}>
           <button ref={menuButton} className="ws-chip" onClick={() => setMenuOpen(!menuOpen)}
                   aria-expanded={menuOpen} aria-controls="ws-menu">
             <span className="ws-name">{user?.workspace_name}</span>
@@ -67,7 +86,7 @@ export default function Layout() {
               </div>
               <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--color-danger)' }}
                       onClick={async () => { await logout(); navigate('/login') }} autoFocus>
-                Sign out
+                {user?.sandbox ? 'Leave sandbox (cannot be reopened)' : 'Sign out'}
               </button>
             </div>
           )}

@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
+import { useSandboxEnded } from './hooks/useSandboxEnded'
+import SandboxEnded from './components/SandboxEnded'
 import Layout from './components/Layout'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -19,6 +21,8 @@ import IncidentDetail from './pages/IncidentDetail'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth()
+  const sandboxEnded = useSandboxEnded()
+  if (sandboxEnded) return <SandboxEnded />
   
   if (isLoading) {
     return (

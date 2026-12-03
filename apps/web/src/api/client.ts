@@ -1,3 +1,4 @@
+import { markSandboxEnded } from '../hooks/useSandboxEnded'
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 export type Health = 'UNKNOWN' | 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'RECOVERING'
@@ -78,6 +79,8 @@ async function request<T>(path: string, init: RequestInit = {}, write = false): 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     const err = body?.error ?? {}
+    if (response.status === 410 && err.code === 'SANDBOX_EXPIRED' && path.startsWith('/api/v1/workspaces/')
+        || response.status === 410 && path === '/api/v1/auth/session') markSandboxEnded()
     throw new ApiError(response.status, err.code ?? 'UNKNOWN', err.message ?? 'Something went wrong.')
   }
   if (response.status === 204) return undefined as T
@@ -136,7 +139,7 @@ export const api = {
     request<Page<AuditRow>>(`${ws(id)}/audit${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
 
   async startSandbox() {
-    const s = await request<Session>('/api/v1/sandbox', { method: 'POST' })
+    const s = await request<Session>('/api/v1/sandbox', { method: 'POST', headers: { 'X-Requested-With': 'businessalive' } })
     csrfToken = s.csrf_token
     return s
   },

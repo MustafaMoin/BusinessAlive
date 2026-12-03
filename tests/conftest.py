@@ -58,6 +58,7 @@ os.environ.update({
     "INTAKE_RATE_PER_MINUTE": "10000",
     "PROBE_INTERVAL_SECONDS": "0",
     "SANDBOX_PER_IP_PER_HOUR": "1000",
+    "LOGIN_RATE_PER_MINUTE": "10000",  # tests that check the limiter lower it themselves
     "DB_POOL_SIZE": "8",  # leave room for a running dev stack on the same database
     "DB_MAX_OVERFLOW": "6",
     # Remote test DB round-trips are slow; widen staleness so steps within one test stay "fresh".

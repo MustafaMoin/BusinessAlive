@@ -98,7 +98,11 @@ export default function Proof() {
           )}
         </aside>
         <section aria-label="Selected report" style={{ minWidth: 0 }}>
-          {report.isLoading ? <div className="sk" style={{ height: 420 }} /> : report.data ? <ProofView proof={report.data} /> : (
+          {report.isLoading ? <div className="sk" style={{ height: 420 }} /> : report.data ? <ProofView proof={report.data} /> : report.isError ? (
+            <div className="alert alert-error" role="alert">
+              This report could not be loaded: {(report.error as Error).message}
+            </div>
+          ) : (
             <div className="panel-sage"><p>Select or generate a report.</p></div>
           )}
         </section>
