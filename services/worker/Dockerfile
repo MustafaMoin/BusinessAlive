@@ -6,4 +6,6 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY continuity/app ./continuity/app
 COPY worker/worker.py ./worker.py
 ENV PYTHONUNBUFFERED=1
+RUN useradd --system --uid 10001 --no-create-home app
+USER app
 CMD ["python", "worker.py"]

@@ -19,8 +19,20 @@ USERS = [
 ]
 
 
+DEFAULT_PASSWORD = "demo123"
+
+
+def demo_password(public_app_url: str) -> str:
+    """The well-known local password is refused for a public (https) deployment."""
+    password = os.getenv("DEMO_PASSWORD", DEFAULT_PASSWORD)
+    if public_app_url.startswith("https://") and (password == DEFAULT_PASSWORD or len(password) < 12):
+        raise SystemExit("Refusing to seed: set DEMO_PASSWORD to a unique value of 12+ characters "
+                         "for a public deployment (the default 'demo123' is published in the README).")
+    return password
+
+
 async def seed(password: str | None = None) -> None:
-    password = password or os.getenv("DEMO_PASSWORD", "demo123")
+    password = password or os.getenv("DEMO_PASSWORD", DEFAULT_PASSWORD)
     async with dbmod.async_session_maker() as s:
         await s.execute(pg_insert(Workspace).values(id=NORTHLINE_ID, slug="northline", name="Northline Studio",
                                                     demo=True).on_conflict_do_nothing())
@@ -40,7 +52,7 @@ async def main() -> None:
     settings = get_settings()
     await dbmod.init_db(settings.database_url, settings.db_schema)
     try:
-        await seed()
+        await seed(demo_password(settings.public_app_url))
     finally:
         await dbmod.close_db()
     print("seeded workspace 'northline' with owner/operator/viewer demo accounts")

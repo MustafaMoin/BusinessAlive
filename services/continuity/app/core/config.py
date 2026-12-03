@@ -58,6 +58,9 @@ class Settings(BaseSettings):
                    if not getattr(self, n)]
         if missing:
             raise RuntimeError(f"Missing required settings: {', '.join(missing).upper()}")
+        if self.public_app_url.startswith("https://") and not self.cookie_secure:
+            raise RuntimeError("PUBLIC_APP_URL is https, so COOKIE_SECURE must be true "
+                               "(otherwise the session cookie can travel over plain HTTP)")
 
 
 def normalize_db_url(url: str) -> str:

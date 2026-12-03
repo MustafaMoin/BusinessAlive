@@ -1,26 +1,26 @@
 [   0.1s] ok   sandbox created (201)
-[   0.1s] sandbox workspace sbx-b7b47013
-[   0.1s] ok   public status endpoint answers
-[  22.3s] ok   primary ONLINE
-[  22.4s] ok   primary taken offline
-[  52.7s] ok   incident opened
-[  52.8s] ok   10 customers saved during outage
-[  52.8s] ok   public form intake committed (202 {"reference":"6a6acc56-d334-4022-82c0-43b68aea9076","status":"PENDING","received_at":"2026-12-03T15:05:09.387566Z","message":"Saved. Waiting to be passed to the)
-[  52.8s] ok   outage inbox shows 11 waiting
-[  52.9s] ok   primary restored
-[  85.2s] ok   incident closed
-[  85.3s] ok   inbox empty after replay
-[  85.3s] ok   time machine timeline available
-[  85.3s] ok   audit chain intact (12 events)
-[  85.4s] ok   proof report created (201)
-[  85.4s] verdict=verified
-[  85.4s]      check requests_unaltered: pass
-[  85.4s]      check recovery_complete: pass
-[  85.4s]      check no_duplicate_records: pass
-[  85.4s]      check primary_records_match: pass
-[  85.4s]      check audit_chain_intact: pass
-[  85.4s] ok   proof verdict verified
-[  85.4s] ok   report readable publicly by id
-[  85.4s] ok   public verify: authentic
-[  85.5s] ok   tampered report rejected
-[  85.5s] SMOKE LAB PASS
+[   0.1s] sandbox workspace sbx-afb9fe62
+[   0.2s] ok   public status endpoint answers
+[  22.4s] ok   primary ONLINE
+[  22.5s] ok   primary taken offline
+[  54.8s] ok   incident opened
+[  55.5s] ok   10 customers saved during outage
+[  55.5s] ok   public form intake committed (202 {"reference":"f07098cf-f676-415b-8922-8d6600e618f7","status":"PENDING","received_at":"2026-12-03T18:00:56.636085Z","message":"Saved. Waiting to be passed to the)
+[  55.5s] ok   outage inbox shows 11 waiting
+[  55.6s] ok   primary restored
+[  92.1s] ok   incident closed
+[  92.1s] ok   inbox empty after replay
+[  92.1s] ok   time machine timeline available
+[  92.2s] ok   audit chain intact (12 events)
+[  92.3s] ok   proof report created (201)
+[  92.3s] verdict=verified
+[  92.3s]      check requests_unaltered: pass
+[  92.3s]      check recovery_complete: pass
+[  92.3s]      check no_duplicate_records: pass
+[  92.3s]      check primary_records_match: pass
+[  92.3s]      check audit_chain_intact: pass
+[  92.3s] ok   proof verdict verified
+[  92.3s] ok   report readable publicly by id
+[  92.3s] ok   public verify: authentic
+[  92.4s] ok   tampered report rejected
+[  92.4s] SMOKE LAB PASS

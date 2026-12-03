@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from '../api/client'
+import { api, API_BASE } from '../api/client'
 import { PublicHeader, SiteFooter } from '../components/Brand'
 import SignalTopology from '../components/SignalTopology'
 
@@ -28,8 +28,9 @@ const CHAOS = [
   ['Rush of customers', 'Ten bookings land during the outage and replay in order when the primary is back.'],
 ]
 
-const SNIPPET = `<script src="https://YOUR-BUSINESSALIVE/embed.js"
-  data-slug="your-business" data-api="https://YOUR-API" async></script>`
+// Real script and API addresses of this deployment; only the business slug is a placeholder.
+const SNIPPET = `<script src="${window.location.origin}/embed.js"
+  data-slug="your-business" data-api="${API_BASE}" async></script>`
 
 export default function Landing() {
   const navigate = useNavigate()
