@@ -1,7 +1,6 @@
 # BusinessAlive implementation status
 
-Last updated: 2026-12-03. **All P0 requirements have running evidence, including `docker compose up --build`.** Remaining owner items:
-nothing is committed (no git repository), and a manual screen-reader / 200% zoom check.
+Last updated: 2026-12-03. **All P0 requirements have running evidence**, including `docker compose up --build`, mobile layouts and the accessibility checks. The code is committed to git (branch `main`).
 
 An earlier version of this file said "COMPLETE ✓ 22/22" before any code had run. That was false. This file lists
 only what has run, with the command and its output file.
@@ -10,7 +9,7 @@ only what has run, with the command and its output file.
 | Evidence | Command | Result | File |
 |---|---|---|---|
 | Backend tests: property + integration on real Postgres, with a real primary process that is killed and restarted | `python -m pytest -v` | **34 passed** (10m45s) | `docs/evidence-pytest.txt` |
-| Browser tests: axe WCAG 2.2 A/AA scan + overflow check on all 12 routes at 360/768/1440 px, keyboard sign-in, route guards, viewer permissions, real intake→receipt, reduced motion | `cd apps/web; npx playwright test` | **41 passed** | `docs/evidence-ui.txt` |
+| Browser tests: axe WCAG 2.2 A/AA + best-practice scans on all 12 routes at 320/360/375/768/1440 px with real phone emulation (touch, DPR 3), 200% zoom reflow, screen-reader structure (landmarks, one h1, heading order, names), 24px touch targets, keyboard sign-in, route guards, viewer permissions, real intake→receipt, reduced motion | `cd apps/web; npx playwright test` | **91 passed** | `docs/evidence-ui.txt` |
 | Live outage walkthrough (API + worker + primary running) | `python scripts/smoke.py` | **PASS**: offline detected, 3 requests held, recovered, incident CLOSED, primary gained exactly 4 records for 4 requests | `docs/evidence-live-walkthrough.txt` |
 | Intake benchmark, NFR-03 | `python scripts/bench.py intake` | 600/600 accepted. p50 313 ms, **p95 1347 ms** (target 500: not met) | `docs/evidence-bench-intake.txt` |
 | Recovery benchmark, NFR-05 | `python scripts/bench.py recovery` | 100 queued intents delivered **22.0 s** after recovery detection (target 60 s: met) | `docs/evidence-bench-recovery.txt` |
@@ -44,7 +43,7 @@ latency is the floor for every committed request and dominates all timings above
 | FR-17 Demo control | Verified | Demo workspace + owner/operator + CSRF. Server-side proxy. Per-tenant faults. Real process kill in tests. |
 | FR-18 Conflict resolution | Verified | Retry (same ID/hash) or reviewed-with-reason. Payload never changed. |
 | FR-19 Export | Verified | JSON and CSV, PII-free, formula-injection guarded (tested). |
-| FR-20 Accessibility/responsive | Verified (automated) | axe: 0 serious/critical violations on 12 routes × 3 widths. No horizontal overflow. Skip link, keyboard menu with Escape and focus return, reduced motion. **Not done: manual screen-reader pass and 200% zoom check.** |
+| FR-20 Accessibility/responsive | Verified (automated) | axe: 0 serious/critical violations on 12 routes × 3 widths. No horizontal overflow. Skip link, keyboard menu with Escape and focus return, reduced motion. 200% zoom reflow and screen-reader structure are tested automatically on every route. Phones get a step-list topology and stacked request cards. Screenshots: `docs/screens/`. **Limit: this is not a human listening test with NVDA/JAWS.** |
 | FR-21 Optional AI | Not built (optional) | — |
 | FR-22 Evidence/onboarding | Verified | README run guide, seed, smoke, bench, adapter contract in `/docs`, ADRs, this file. |
 
@@ -63,9 +62,9 @@ latency is the floor for every committed request and dominates all timings above
 | NFR-10 | Alembic migration, idempotent seed, restart-safe leases. |
 
 ## Needs the owner
-1. **Rotate the Supabase database password.** It appeared in earlier source files and in chat.
+1. ~~Rotate the Supabase password~~ Done by the owner.
 2. ~~Run docker compose~~ Done: builds and passes the walkthrough. Secrets for it are in the gitignored `.env.docker`.
-3. **Decide on git.** No repository exists. Earlier instructions said not to commit, so I did not run `git init`.
+3. ~~Git~~ Done: local repository on branch `main`, secrets excluded (checked). Not pushed anywhere; commits use your global git identity.
 4. Optional: remove the old hand-made tables in Supabase schema `public` from early experiments. The app uses schema `ba` only.
 
 ## Scale notes
