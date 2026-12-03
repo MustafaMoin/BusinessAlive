@@ -1,0 +1,2 @@
+# The worker runs on the continuity package; install services/continuity/requirements.txt.
+-r ../continuity/requirements.txt

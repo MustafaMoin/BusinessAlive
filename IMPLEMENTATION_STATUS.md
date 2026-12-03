@@ -1,0 +1,73 @@
+# BusinessAlive implementation status
+
+Last updated: 2026-12-03. **All P0 requirements have running evidence, including `docker compose up --build`.** Remaining owner items:
+nothing is committed (no git repository), and a manual screen-reader / 200% zoom check.
+
+An earlier version of this file said "COMPLETE ✓ 22/22" before any code had run. That was false. This file lists
+only what has run, with the command and its output file.
+
+## Evidence
+| Evidence | Command | Result | File |
+|---|---|---|---|
+| Backend tests: property + integration on real Postgres, with a real primary process that is killed and restarted | `python -m pytest -v` | **34 passed** (10m45s) | `docs/evidence-pytest.txt` |
+| Browser tests: axe WCAG 2.2 A/AA scan + overflow check on all 12 routes at 360/768/1440 px, keyboard sign-in, route guards, viewer permissions, real intake→receipt, reduced motion | `cd apps/web; npx playwright test` | **41 passed** | `docs/evidence-ui.txt` |
+| Live outage walkthrough (API + worker + primary running) | `python scripts/smoke.py` | **PASS**: offline detected, 3 requests held, recovered, incident CLOSED, primary gained exactly 4 records for 4 requests | `docs/evidence-live-walkthrough.txt` |
+| Intake benchmark, NFR-03 | `python scripts/bench.py intake` | 600/600 accepted. p50 313 ms, **p95 1347 ms** (target 500: not met) | `docs/evidence-bench-intake.txt` |
+| Recovery benchmark, NFR-05 | `python scripts/bench.py recovery` | 100 queued intents delivered **22.0 s** after recovery detection (target 60 s: met) | `docs/evidence-bench-recovery.txt` |
+| Runtime OpenAPI vs contract | `python scripts/openapi_diff.py` | 22/22 operations, no missing fields, additive fields only (ADR-0002) | `docs/evidence-openapi-diff.md` |
+| **Docker Compose stack** (7 containers, two separate Postgres instances) | `docker compose --env-file .env.docker up --build -d` + seed + `scripts/smoke.py` | **PASS**: all containers healthy, web→API proxy works, outage walkthrough passed in 75 s | `docs/evidence-docker-walkthrough.txt` |
+| Intake benchmark on Docker (local DB) | `bench intake` | 600/600 accepted, **p95 59 ms** (target 500: met) | `docs/evidence-docker-bench-intake.txt` |
+| Frontend type-check + build | `cd apps/web; npm run build` | passes | — |
+
+The continuity database is a hosted Supabase instance with about **300 ms round trip** from this machine. That
+latency is the floor for every committed request and dominates all timings above.
+
+## Requirements
+| ID | Status | Evidence / notes |
+|---|---|---|
+| FR-01 Landing | Verified | v2 editorial hero, SignalTopology diagram labelled "Diagram only, not live data", mechanism strip, honest scope. axe-clean at 3 widths. |
+| FR-02 Login/logout | Verified | Argon2id, generic error, 401 on protected API, logout revokes the session, CSRF on all writes. Keyboard sign-in tested in browser. |
+| FR-03 Tenant/role isolation | Verified | Cross-tenant direct-ID access returns 404. Role matrix enforced server-side. Viewer payload is null. UI hides controls the role cannot use. |
+| FR-04 Integration config | Verified | Owner-only enable/disable, owner/operator probe request, both audited. No arbitrary URLs. |
+| FR-05 Health/state | Verified | Protocol state machine (property-tested). Stale probe → UNKNOWN pauses relay (integration test). Per-tenant probe and fault scope. |
+| FR-06 Independent intake | Verified | Single autocommit INSERT: a 202 means committed. Store unreachable → 503. Commit lost → 503, same-key retry returns the original. Primary killed → intake continues. |
+| FR-07 Public form | Verified | Booking form, inline errors, one stable key per draft, "not a booking confirmation" copy. Exercised end to end in the browser. Inquiry/order: API schemas only. |
+| FR-08 Idempotent intake | Verified | 10 concurrent same-key posts → 1 row. Changed payload → 409. |
+| FR-09 Receipt | Verified | HMAC token (hash stored). No PII. `no-store`. Rate limited. Token kept in URL fragment (asserted in browser test). |
+| FR-10 Durable relay | Verified | Atomic claim with SKIP LOCKED, leases, fencing, expired-lease reclaim, backoff, max attempts, ≤4 in flight per integration. |
+| FR-11 Primary adapter | Verified | Unique (tenant, external ID). Hash recomputed independently (parity property-tested). Duplicate returns the same primary ID. |
+| FR-12 Reconciliation | Verified | Ack must match ID + hash. Lost response after commit → one primary record. |
+| FR-13 Queue/detail | Verified | Status, type, window and reference filters kept in the URL. Cursor paging. Drawer dialog. Retry/review with reason and audit. |
+| FR-14 Incident lifecycle | Verified | Opens once. Cutoff at RECOVERING. Closes only after backlog reconciled. CLOSED_WITH_REVIEW label. |
+| FR-15 Overview metrics | Verified | Live topology + sage inspector + manifest + chronicle, all from the API. Reconciliation invariant tested. |
+| FR-16 Audit | Verified | User actions, demo faults, health transitions, incident lifecycle, exports. The app never updates or deletes audit rows. DB-role grant hardening not applied (Supabase `postgres` role). |
+| FR-17 Demo control | Verified | Demo workspace + owner/operator + CSRF. Server-side proxy. Per-tenant faults. Real process kill in tests. |
+| FR-18 Conflict resolution | Verified | Retry (same ID/hash) or reviewed-with-reason. Payload never changed. |
+| FR-19 Export | Verified | JSON and CSV, PII-free, formula-injection guarded (tested). |
+| FR-20 Accessibility/responsive | Verified (automated) | axe: 0 serious/critical violations on 12 routes × 3 widths. No horizontal overflow. Skip link, keyboard menu with Escape and focus return, reduced motion. **Not done: manual screen-reader pass and 200% zoom check.** |
+| FR-21 Optional AI | Not built (optional) | — |
+| FR-22 Evidence/onboarding | Verified | README run guide, seed, smoke, bench, adapter contract in `/docs`, ADRs, this file. |
+
+## Non-functional
+| ID | Result |
+|---|---|
+| NFR-01 | Verified (commit-before-202, store-down 503, lost-commit retry). |
+| NFR-02 | Verified (concurrent intake, lost response, stale lease). |
+| NFR-03 | **Met on Docker (local Postgres): p95 59 ms.** On remote Supabase: p95 1347 ms (not met). p50 313 ms is one DB round trip. The tail comes from TLS connection setup and pool contention against a ~300 ms remote database. Expect it to be met with a same-region database (Docker or co-located hosting); that is not yet measured. |
+| NFR-04 | Observed 31–48 s from fault to OFFLINE (target ~33 s). Each probe adds DB round trips on top of the 10 s cadence. |
+| NFR-05 | **Met:** 100 intents in 22.0 s after recovery detection (4.55/s). |
+| NFR-06 | Verified (direct-ID tests). No RLS yet. |
+| NFR-07 | Secrets in gitignored `.env` only. Argon2id. HttpOnly cookie (`COOKIE_SECURE=true` needed behind TLS). Per-process rate limit. |
+| NFR-08 | Automated axe pass. Manual WCAG review not done. |
+| NFR-09 | Request ID on every response. Validation errors never echo input. |
+| NFR-10 | Alembic migration, idempotent seed, restart-safe leases. |
+
+## Needs the owner
+1. **Rotate the Supabase database password.** It appeared in earlier source files and in chat.
+2. ~~Run docker compose~~ Done: builds and passes the walkthrough. Secrets for it are in the gitignored `.env.docker`.
+3. **Decide on git.** No repository exists. Earlier instructions said not to commit, so I did not run `git init`.
+4. Optional: remove the old hand-made tables in Supabase schema `public` from early experiments. The app uses schema `ba` only.
+
+## Scale notes
+- The API keeps a pool of 10 connections plus 4 overflow (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`); the worker keeps the same. Keep total connections under the database limit (about 60 on Supabase free). A test run once hit "too many connections" while the dev stack was also running; tests now use a smaller pool.
+- The rate limiter and the 5 s slug cache are per process.

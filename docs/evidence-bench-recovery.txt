@@ -1,0 +1,7 @@
+host: Windows-11-10.0.26200-SP0 / Python 3.12.3 / continuity DB: remote (see DATABASE_URL)
+continuity DB round trip: 304 ms (floor for a committed intake)
+  waiting for any existing backlog to drain before measuringà
+NFR-05 recovery: 100 intents queued while OFFLINE (pending=100)
+  restore -> recovery detected: 38.1s (3 healthy probes)
+  recovery detected -> 100 delivered: 22.0s (4.55 intents/s)
+  target 100 within 60 s after detection: MET

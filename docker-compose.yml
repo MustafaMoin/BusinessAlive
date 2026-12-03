@@ -1,0 +1,99 @@
+# BusinessAlive local stack. Two separate Postgres instances: continuity and primary never share a store.
+# Setup: cp .env.example .env  (fill secrets)  ->  docker compose up --build
+#        docker compose exec continuity-api python -m app.seed
+services:
+  web:
+    build: { context: ./apps/web, dockerfile: Dockerfile }
+    ports: ["3000:80"]
+    depends_on:
+      continuity-api: { condition: service_healthy }
+    networks: [businessalive]
+
+  continuity-api:
+    build: { context: ./services/continuity }
+    ports: ["8080:8080"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://businessalive:${CONTINUITY_DB_PASSWORD:?set in .env}@continuity-db:5432/businessalive
+      DB_SCHEMA: ba
+      PRIMARY_ADAPTER_URL: http://primary-demo:8081
+      PRIMARY_ADAPTER_SECRET: ${PRIMARY_ADAPTER_SECRET:?set in .env}
+      SECRET_KEY: ${SECRET_KEY:?set in .env}
+      RECEIPT_HMAC_SECRET: ${RECEIPT_HMAC_SECRET:?set in .env}
+      RECEIPT_KEY_VERSION: "1"
+      CORS_ORIGINS: http://localhost:3000
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo123}
+      INTAKE_RATE_PER_MINUTE: ${INTAKE_RATE_PER_MINUTE:-30}
+    depends_on:
+      continuity-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8080/health/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [businessalive]
+
+  worker:
+    build: { context: ./services, dockerfile: worker/Dockerfile }
+    environment:
+      DATABASE_URL: postgresql+asyncpg://businessalive:${CONTINUITY_DB_PASSWORD}@continuity-db:5432/businessalive
+      DB_SCHEMA: ba
+      PRIMARY_ADAPTER_URL: http://primary-demo:8081
+      PRIMARY_ADAPTER_SECRET: ${PRIMARY_ADAPTER_SECRET}
+      SECRET_KEY: ${SECRET_KEY}
+      RECEIPT_HMAC_SECRET: ${RECEIPT_HMAC_SECRET}
+    depends_on:
+      continuity-api: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [businessalive]
+
+  continuity-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: businessalive
+      POSTGRES_PASSWORD: ${CONTINUITY_DB_PASSWORD}
+      POSTGRES_DB: businessalive
+    volumes: [continuity-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U businessalive"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [businessalive]
+
+  primary-demo:
+    build: { context: ./services/primary-demo }
+    ports: ["8081:8081"]
+    environment:
+      PRIMARY_DATABASE_URL: postgresql+asyncpg://primary:${PRIMARY_DB_PASSWORD:?set in .env}@primary-db:5432/primary
+      ADAPTER_SECRET: ${PRIMARY_ADAPTER_SECRET}
+      DEMO_MODE: "true"
+    depends_on:
+      primary-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket;socket.create_connection(('localhost',8081),3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [businessalive]
+
+  primary-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: primary
+      POSTGRES_PASSWORD: ${PRIMARY_DB_PASSWORD}
+      POSTGRES_DB: primary
+    volumes: [primary-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U primary"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [businessalive]
+
+volumes:
+  continuity-data:
+  primary-data:
+
+networks:
+  businessalive:
+    driver: bridge

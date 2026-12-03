@@ -1,0 +1,371 @@
+"""BusinessAlive worker: health probes, durable relay with leases + fencing, lease recovery, incidents.
+
+Implements docs/04-continuity-protocol.md. Network I/O never happens while a DB transaction is open.
+"""
+import asyncio
+import contextlib
+import logging
+import os
+import sys
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+for candidate in (os.path.join(HERE, "..", "continuity"), os.path.join(HERE, "continuity")):
+    if os.path.isdir(os.path.join(candidate, "app")):
+        sys.path.insert(0, os.path.abspath(candidate))
+        break
+
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker  # noqa: E402
+
+from app import primary_client  # noqa: E402
+from app.core.auth import backoff_seconds  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
+from app.db import make_engine  # noqa: E402
+
+log = logging.getLogger("businessalive.worker")
+
+PROBE_INTERVAL = float(os.getenv("PROBE_INTERVAL_SECONDS", "10"))
+PROBE_TIMEOUT = float(os.getenv("PROBE_TIMEOUT_SECONDS", "3"))
+PROBE_STALE_SECONDS = float(os.getenv("PROBE_STALE_SECONDS", "35"))
+LEASE_SECONDS = float(os.getenv("LEASE_SECONDS", "30"))
+DELIVERY_TIMEOUT = float(os.getenv("DELIVERY_TIMEOUT_SECONDS", "8"))
+BACKOFF_BASE = float(os.getenv("BACKOFF_BASE_SECONDS", "2"))
+MAX_ATTEMPTS = int(os.getenv("MAX_ATTEMPTS", "8"))
+CONCURRENCY = int(os.getenv("WORKER_CONCURRENCY", "4"))  # max in-flight deliveries per integration (protocol)
+GLOBAL_POOL = int(os.getenv("WORKER_GLOBAL_POOL", "16"))  # max in-flight deliveries per worker process
+THRESHOLD = 3  # consecutive probes for transitions
+
+RELAY_HEALTH = ("ONLINE", "DEGRADED", "RECOVERING")
+
+
+# --- Pure health state machine (protocol: Health state machine) -----------------------------
+def next_health(health: str, fail_streak: int, success_streak: int, healthy: bool) -> tuple[str, int, int]:
+    if healthy:
+        s, f = success_streak + 1, 0
+        if health == "UNKNOWN":
+            return ("ONLINE" if s >= THRESHOLD else "UNKNOWN"), f, s
+        if health in ("ONLINE", "DEGRADED"):
+            return "ONLINE", f, s
+        if health == "OFFLINE":
+            return ("RECOVERING" if s >= THRESHOLD else "OFFLINE"), f, s
+        return "RECOVERING", f, s  # RECOVERING -> ONLINE only once the cutoff backlog is accounted for
+    f, s = fail_streak + 1, 0
+    if health in ("UNKNOWN", "DEGRADED"):
+        return ("OFFLINE" if f >= THRESHOLD else health), f, s
+    if health == "ONLINE":
+        return ("OFFLINE" if f >= THRESHOLD else "DEGRADED"), f, s
+    return "OFFLINE", f, s  # OFFLINE stays; RECOVERING returns to OFFLINE
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _audit_sql() -> str:
+    return ("INSERT INTO audit_events (id, workspace_id, actor_kind, action, target_type, target_id, correlation_id, metadata)"
+            " VALUES (:id, :ws, 'worker', :action, :tt, :tid, :cid, CAST(:meta AS jsonb))")
+
+
+async def _audit(s: AsyncSession, ws, action: str, target_type: str, target_id, meta: str = "{}") -> None:
+    await s.execute(text(_audit_sql()), {"id": uuid.uuid4(), "ws": ws, "action": action, "tt": target_type,
+                                         "tid": str(target_id), "cid": uuid.uuid4(), "meta": meta})
+
+
+@dataclass
+class Claimed:
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    integration_id: uuid.UUID
+    payload: dict
+    payload_hash: str
+    attempts: int
+    lease_token: uuid.UUID
+
+
+class Worker:
+    def __init__(self, session_maker: async_sessionmaker):
+        self.sm = session_maker
+        self.engine = session_maker.kw["bind"]
+        self.running = False
+
+    @contextlib.asynccontextmanager
+    async def _autocommit(self):
+        """Connection in autocommit mode for single-statement atomic writes (no BEGIN/COMMIT round trips)."""
+        async with self.engine.connect() as conn:
+            yield await conn.execution_options(isolation_level="AUTOCOMMIT")
+
+    # --- Probes ---------------------------------------------------------------------------
+    async def probe_due(self) -> int:
+        """Claim each due integration with a probe lease (no overlap), probe outside the txn, then apply."""
+        token = uuid.uuid4()
+        async with self.sm() as s:
+            rows = (await s.execute(text("""
+                UPDATE integrations SET probe_lease_token = :t,
+                       probe_lease_until = now() + make_interval(secs => :ttl)
+                WHERE id IN (SELECT id FROM integrations
+                             WHERE next_probe_at <= now()
+                               AND (probe_lease_until IS NULL OR probe_lease_until < now())
+                             FOR UPDATE SKIP LOCKED)
+                RETURNING id, workspace_id"""), {"t": token, "ttl": PROBE_TIMEOUT + 5})).all()
+            await s.commit()
+
+        async def one(integration_id, workspace_id):
+            result = await primary_client.probe(str(workspace_id), timeout=PROBE_TIMEOUT)
+            await self.apply_probe(integration_id, token, result.healthy, result.latency_ms, result.result_code)
+
+        await asyncio.gather(*(one(i, w) for i, w in rows))  # each integration still has a single probe lease
+        return len(rows)
+
+    async def apply_probe(self, integration_id, token, healthy: bool, latency_ms, result_code: str) -> Optional[str]:
+        async with self.sm() as s:
+            g = (await s.execute(text("""SELECT id, workspace_id, health, failure_streak, success_streak, last_probe_at
+                                         FROM integrations WHERE id = :id AND probe_lease_token = :t FOR UPDATE"""),
+                                 {"id": integration_id, "t": token})).mappings().first()
+            if g is None:  # lease lost; another worker owns this probe now
+                await s.rollback()
+                return None
+            health = g["health"]
+            stale = g["last_probe_at"] is None or (now_utc() - g["last_probe_at"]).total_seconds() > PROBE_STALE_SECONDS
+            fail, succ = g["failure_streak"], g["success_streak"]
+            if stale and health in ("ONLINE", "DEGRADED"):
+                health, fail, succ = "UNKNOWN", 0, 0
+            new, fail, succ = next_health(health, fail, succ, healthy)
+            await s.execute(text("""INSERT INTO probes (id, workspace_id, integration_id, observed_at, healthy, latency_ms, result_code)
+                                    VALUES (:id, :ws, :g, now(), :h, :l, :rc)"""),
+                            {"id": uuid.uuid4(), "ws": g["workspace_id"], "g": integration_id, "h": healthy,
+                             "l": latency_ms, "rc": result_code[:40]})
+            await s.execute(text("""UPDATE integrations SET health = :h, failure_streak = :f, success_streak = :s,
+                                        last_probe_at = now(), next_probe_at = now() + make_interval(secs => :iv),
+                                        probe_lease_token = NULL, probe_lease_until = NULL
+                                    WHERE id = :id"""),
+                            {"h": new, "f": fail, "s": succ, "iv": PROBE_INTERVAL, "id": integration_id})
+            if new != g["health"]:
+                await self._on_transition(s, g["workspace_id"], integration_id, g["health"], new)
+            await s.commit()
+        if new != g["health"]:
+            log.info("integration %s health %s -> %s (%s)", integration_id, g["health"], new, result_code)
+        return new
+
+    async def _on_transition(self, s: AsyncSession, ws, integration_id, old: str, new: str) -> None:
+        await _audit(s, ws, "integration.health_changed", "integration", integration_id,
+                     f'{{"from":"{old}","to":"{new}"}}')
+        if new == "OFFLINE":
+            inc = (await s.execute(text("""SELECT id, status FROM incidents
+                                           WHERE integration_id = :g AND closed_at IS NULL FOR UPDATE"""),
+                                   {"g": integration_id})).mappings().first()
+            if inc is None:
+                inc_id = uuid.uuid4()
+                await s.execute(text("""INSERT INTO incidents (id, workspace_id, integration_id, opened_at, status)
+                                        VALUES (:id, :ws, :g, now(), 'OPEN')
+                                        ON CONFLICT (integration_id) WHERE closed_at IS NULL DO NOTHING"""),
+                                {"id": inc_id, "ws": ws, "g": integration_id})
+                await _audit(s, ws, "incident.opened", "incident", inc_id)
+            elif inc["status"] == "RECOVERING":
+                await s.execute(text("UPDATE incidents SET status = 'OPEN' WHERE id = :id"), {"id": inc["id"]})
+                await _audit(s, ws, "incident.outage_resumed", "incident", inc["id"])
+        elif new == "RECOVERING":
+            res = await s.execute(text("""UPDATE incidents SET status = 'RECOVERING', recovery_cutoff = now()
+                                          WHERE integration_id = :g AND closed_at IS NULL RETURNING id"""),
+                                  {"g": integration_id})
+            row = res.first()
+            if row:
+                await _audit(s, ws, "incident.recovering", "incident", row[0])
+
+    # --- Incident reconciliation ----------------------------------------------------------
+    async def reconcile_incidents(self) -> None:
+        """RECOVERING -> ONLINE once every intent received <= cutoff is DELIVERED or REVIEWED."""
+        async with self.sm() as s:
+            rows = (await s.execute(text("""
+                SELECT g.id AS gid, g.workspace_id AS ws, i.id AS iid, i.recovery_cutoff AS cutoff
+                FROM integrations g LEFT JOIN incidents i ON i.integration_id = g.id AND i.closed_at IS NULL
+                WHERE g.health = 'RECOVERING' FOR UPDATE OF g SKIP LOCKED"""))).mappings().all()
+            for r in rows:
+                if r["iid"] is None:
+                    await s.execute(text("UPDATE integrations SET health = 'ONLINE' WHERE id = :g"), {"g": r["gid"]})
+                    continue
+                c = (await s.execute(text("""
+                    SELECT count(*) FILTER (WHERE status NOT IN ('DELIVERED','REVIEWED')) AS open,
+                           count(*) FILTER (WHERE status = 'REVIEWED') AS reviewed
+                    FROM intents WHERE integration_id = :g AND created_at <= :cutoff"""),
+                    {"g": r["gid"], "cutoff": r["cutoff"]})).mappings().one()
+                if c["open"] == 0:
+                    status = "CLOSED_WITH_REVIEW" if c["reviewed"] else "CLOSED"
+                    await s.execute(text("UPDATE incidents SET status = :st, closed_at = now() WHERE id = :id"),
+                                    {"st": status, "id": r["iid"]})
+                    await s.execute(text("UPDATE integrations SET health = 'ONLINE' WHERE id = :g"), {"g": r["gid"]})
+                    await _audit(s, r["ws"], "integration.health_changed", "integration", r["gid"],
+                                 '{"from":"RECOVERING","to":"ONLINE"}')
+                    await _audit(s, r["ws"], "incident.closed", "incident", r["iid"], f'{{"status":"{status}"}}')
+                    log.info("incident %s closed (%s)", r["iid"], status)
+            await s.commit()
+
+    # --- Relay ----------------------------------------------------------------------------
+    async def claim(self) -> Optional[Claimed]:
+        claimed = await self.claim_batch(1)
+        return claimed[0] if claimed else None
+
+    async def claim_batch(self, limit: int) -> list[Claimed]:
+        """Claim up to `limit` due intents in one short transaction, at most CONCURRENCY per integration.
+        Each claimed intent gets its own lease token (fencing) and a STARTED attempt row."""
+        # One atomic statement (data-modifying CTEs) in autocommit: claim + attempt rows in a single round trip.
+        async with self._autocommit() as s:
+            rows = (await s.execute(text("""
+                WITH due AS (
+                  SELECT i.id, i.integration_id,
+                         row_number() OVER (PARTITION BY i.integration_id ORDER BY i.next_attempt_at, i.created_at) AS rn
+                  FROM intents i
+                  JOIN integrations g ON g.workspace_id = i.workspace_id AND g.id = i.integration_id
+                  WHERE i.status IN ('PENDING','RETRY_WAIT') AND i.next_attempt_at <= now()
+                    AND g.enabled AND g.health IN ('ONLINE','DEGRADED','RECOVERING')
+                    AND g.last_probe_at > now() - make_interval(secs => :stale)),
+                inflight AS (
+                  SELECT integration_id, count(*) AS n FROM intents WHERE status = 'DELIVERING' GROUP BY integration_id),
+                c AS (
+                  SELECT i.id FROM intents i JOIN due d ON d.id = i.id
+                  LEFT JOIN inflight f ON f.integration_id = d.integration_id
+                  WHERE d.rn <= :per - coalesce(f.n, 0)
+                  ORDER BY i.next_attempt_at, i.created_at
+                  LIMIT :lim FOR UPDATE OF i SKIP LOCKED),
+                upd AS (
+                  UPDATE intents SET status = 'DELIVERING', lease_token = gen_random_uuid(),
+                         lease_until = now() + make_interval(secs => :lease), attempts = intents.attempts + 1,
+                         updated_at = now()
+                  FROM c WHERE intents.id = c.id
+                  RETURNING intents.id, intents.workspace_id, intents.integration_id, intents.payload,
+                            intents.payload_hash, intents.attempts, intents.lease_token),
+                att AS (
+                  INSERT INTO delivery_attempts (id, workspace_id, intent_id, lease_token, attempt_no, result)
+                  SELECT gen_random_uuid(), workspace_id, id, lease_token, attempts, 'STARTED' FROM upd)
+                SELECT * FROM upd"""),
+                {"lease": LEASE_SECONDS, "stale": PROBE_STALE_SECONDS, "per": CONCURRENCY, "lim": limit})).mappings().all()
+        return [Claimed(r["id"], r["workspace_id"], r["integration_id"], r["payload"], r["payload_hash"],
+                        r["attempts"], r["lease_token"]) for r in rows]
+
+    async def deliver(self, c: Claimed) -> str:
+        r = await primary_client.deliver(tenant_key=str(c.workspace_id), integration_id=str(c.integration_id),
+                                         external_intent_id=str(c.id), payload_hash=c.payload_hash,
+                                         payload=c.payload, timeout=DELIVERY_TIMEOUT)
+        return await self.finalize(c, r)
+
+    async def finalize(self, c: Claimed, r: primary_client.DeliveryResult) -> str:
+        if r.outcome == "ACK":
+            status, sets = "DELIVERED", "primary_id = :pid, acknowledged_at = now(), last_error_code = NULL"
+        elif r.outcome == "PERMANENT" or c.attempts >= MAX_ATTEMPTS:
+            status, sets = "NEEDS_REVIEW", "last_error_code = :err"
+        else:
+            status, sets = "RETRY_WAIT", "last_error_code = :err, next_attempt_at = now() + make_interval(secs => :delay)"
+        delay = max(backoff_seconds(c.attempts, BACKOFF_BASE), r.retry_after or 0)
+        err = r.error_code if r.outcome != "TRANSIENT" or c.attempts < MAX_ATTEMPTS else f"MAX_ATTEMPTS:{r.error_code}"
+        async with self._autocommit() as s:
+            # Fencing: only the current lease holder may write the outcome. One atomic statement, one round trip.
+            applied = (await s.execute(text(f"""
+                WITH upd AS (
+                  UPDATE intents SET status = :st, {sets}, lease_token = NULL, lease_until = NULL, updated_at = now()
+                  WHERE id = :id AND lease_token = :t AND status = 'DELIVERING' RETURNING id),
+                att AS (
+                  UPDATE delivery_attempts SET result = :res, finished_at = now(), response_code = :rc, error_code = :ec
+                  WHERE lease_token = :t AND result = 'STARTED' RETURNING id)
+                SELECT (SELECT count(*) FROM upd) AS n, (SELECT count(*) FROM att) AS a"""),
+                {"st": status, "pid": r.primary_id, "err": err, "delay": delay, "id": c.id, "t": c.lease_token,
+                 "res": r.outcome, "rc": r.response_code, "ec": r.error_code})).scalar()
+        if applied != 1:
+            log.warning("stale lease for intent %s; outcome %s not applied", c.id, r.outcome)
+            return "STALE"
+        log.info("intent %s attempt %d -> %s (%s)", c.id, c.attempts, status, r.error_code or "ack")
+        return status
+
+    async def reclaim_expired(self) -> int:
+        """Expired DELIVERING leases become eligible again; their attempt is recorded as UNKNOWN."""
+        async with self.sm() as s:
+            rows = (await s.execute(text("""
+                WITH exp AS (
+                  SELECT id, lease_token FROM intents
+                  WHERE status = 'DELIVERING' AND lease_until < now() FOR UPDATE SKIP LOCKED),
+                upd AS (
+                  UPDATE intents i SET
+                    status = CASE WHEN i.attempts >= :max THEN 'NEEDS_REVIEW' ELSE 'RETRY_WAIT' END,
+                    last_error_code = CASE WHEN i.attempts >= :max THEN 'MAX_ATTEMPTS:LEASE_EXPIRED' ELSE 'LEASE_EXPIRED' END,
+                    lease_token = NULL, lease_until = NULL, next_attempt_at = now(), updated_at = now()
+                  FROM exp WHERE i.id = exp.id RETURNING exp.lease_token AS old_token)
+                UPDATE delivery_attempts SET result = 'UNKNOWN', finished_at = now(), error_code = 'LEASE_EXPIRED'
+                WHERE result = 'STARTED' AND lease_token IN (SELECT old_token FROM upd)
+                RETURNING id"""), {"max": MAX_ATTEMPTS})).all()
+            await s.commit()
+        return len(rows)
+
+    async def relay_batch(self) -> int:
+        claims = await self.claim_batch(GLOBAL_POOL)
+        if claims:
+            await asyncio.gather(*(self.deliver(c) for c in claims))
+        return len(claims)
+
+    # --- Main loops -----------------------------------------------------------------------
+    async def _loop(self, name: str, step, idle: float) -> None:
+        while self.running:
+            try:
+                busy = await step()
+                if not busy:
+                    await asyncio.sleep(idle)
+            except Exception:
+                log.exception("%s loop failed; retrying in 5s", name)
+                await asyncio.sleep(5.0)
+
+    async def _relay_step(self) -> int:
+        """Keep up to CONCURRENCY deliveries in flight per integration; refill as each one finishes."""
+        free = GLOBAL_POOL - len(self._inflight)
+        if free > 0:
+            for c in await self.claim_batch(free):
+                t = asyncio.create_task(self.deliver(c))
+                self._inflight.add(t)
+                t.add_done_callback(self._inflight.discard)
+        if self._inflight:
+            await asyncio.wait(self._inflight, return_when=asyncio.FIRST_COMPLETED)
+            return 1
+        return 0
+
+    async def _maintenance_step(self) -> int:
+        await self.reclaim_expired()
+        await self.reconcile_incidents()
+        return 0
+
+    async def run(self) -> None:
+        """Probes, relay and maintenance run as independent loops so slow DB round trips in one
+        never stall the others. All coordination is in the database (leases), so several worker
+        processes can run side by side."""
+        self.running = True
+        self._inflight: set[asyncio.Task] = set()
+        log.info("worker started")
+        await asyncio.gather(
+            self._loop("probe", self.probe_due, 1.0),
+            self._loop("relay", self._relay_step, 1.0),
+            self._loop("maintenance", self._maintenance_step, 5.0),
+        )
+
+
+async def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    settings = get_settings()
+    settings.require()
+    engine = make_engine(settings.database_url, settings.db_schema, pre_ping=False)
+    # Start only when the schema is ready (protocol: worker starts only if DB ready).
+    while True:
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1 FROM intents LIMIT 1"))
+            break
+        except Exception as exc:
+            log.warning("database not ready (%s); retrying", type(exc).__name__)
+            await asyncio.sleep(3)
+    worker = Worker(async_sessionmaker(engine, expire_on_commit=False))
+    try:
+        await worker.run()
+    finally:
+        await engine.dispose()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,24 @@
+:root {
+  --ba-ink: #17221F;
+  --ba-canvas: #F4F3ED;
+  --ba-panel: #FFFFFF;
+  --ba-forest: #182C25;
+  --ba-inspector: #E8EADF;
+  --ba-signal: #D6FA7D;
+  --ba-muted: #52645A;
+  --ba-border: #D3D7CE;
+  --ba-accent: #526D3F;
+  --ba-success: #38632C;
+  --ba-warning: #875309;
+  --ba-danger: #A0352B;
+  --ba-darkText: #F2F5ED;
+  --ba-darkMuted: #B5C6B3;
+  --ba-darkWarning: #F3C98A;
+  --ba-darkDanger: #F0A29A;
+  --ba-focus: #346A9B;
+  --ba-body: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --ba-editorial: Georgia, serif;
+  --ba-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ba-max-width: 1480px;
+  --ba-touch: 44px;
+}

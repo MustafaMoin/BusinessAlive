@@ -1,0 +1,50 @@
+"""Idempotent synthetic demo seed: `python -m app.seed` (run after `python -m app.db.migrate`)."""
+import asyncio
+import os
+import uuid
+
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+from app import db as dbmod
+from app.core.auth import hash_password
+from app.core.config import get_settings
+from app.models import Integration, Membership, User, Workspace
+
+NORTHLINE_ID = uuid.UUID("11111111-1111-4111-8111-111111111111")
+INTEGRATION_ID = uuid.UUID("33333333-3333-4333-8333-333333333333")
+USERS = [
+    (uuid.UUID("22222222-2222-4222-8222-222222222221"), "owner@demo.businessalive.io", "owner"),
+    (uuid.UUID("22222222-2222-4222-8222-222222222222"), "operator@demo.businessalive.io", "operator"),
+    (uuid.UUID("22222222-2222-4222-8222-222222222223"), "viewer@demo.businessalive.io", "viewer"),
+]
+
+
+async def seed(password: str | None = None) -> None:
+    password = password or os.getenv("DEMO_PASSWORD", "demo123")
+    async with dbmod.async_session_maker() as s:
+        await s.execute(pg_insert(Workspace).values(id=NORTHLINE_ID, slug="northline", name="Northline Studio",
+                                                    demo=True).on_conflict_do_nothing())
+        for uid, email, role in USERS:
+            await s.execute(pg_insert(User).values(id=uid, email=email, password_hash=hash_password(password))
+                            .on_conflict_do_nothing())
+            await s.execute(pg_insert(Membership).values(workspace_id=NORTHLINE_ID, user_id=uid, role=role)
+                            .on_conflict_do_nothing())
+        await s.execute(pg_insert(Integration).values(
+            id=INTEGRATION_ID, workspace_id=NORTHLINE_ID, adapter_key="northline-primary",
+            secret_ref="env:PRIMARY_ADAPTER_SECRET", enabled=True, health="UNKNOWN",
+        ).on_conflict_do_nothing())
+        await s.commit()
+
+
+async def main() -> None:
+    settings = get_settings()
+    await dbmod.init_db(settings.database_url, settings.db_schema)
+    try:
+        await seed()
+    finally:
+        await dbmod.close_db()
+    print("seeded workspace 'northline' with owner/operator/viewer demo accounts")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

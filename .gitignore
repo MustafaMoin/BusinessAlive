@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+*.env
+
+# Database
+*.db
+*.sqlite
+
+# Docker volumes
+continuity-data/
+primary-data/
+
+# Test/coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Secrets - NEVER commit
+*.pem
+*.key
+credentials.json.env.docker
+
+# Local secrets and generated artifacts
+.env.*
+!.env.example
+!apps/web/.env.example
+*.db
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+.hypothesis/
+docs/evidence-ui-raw.txt

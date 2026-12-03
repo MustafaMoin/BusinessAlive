@@ -1,0 +1,5 @@
+host: Windows-11-10.0.26200-SP0 / Python 3.12.3 / continuity DB: remote (see DATABASE_URL)
+continuity DB round trip: 296 ms (floor for a committed intake)
+NFR-03 intake: 600 requests at 10/s over 61.3s, status codes {202: 600}
+  latency ms: p50=313 p95=1347 p99=4525 max=5846 mean=567
+  target p95 < 500 ms: NOT MET

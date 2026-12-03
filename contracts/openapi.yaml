@@ -1,0 +1,2308 @@
+openapi: 3.1.0
+info:
+  title: BusinessAlive P0 contract
+  version: 1.0.0
+  description: Proposed design, not generated from running implementation. All role/tenant
+    restrictions in SRS apply; example servers local only. Internal routes live on
+    primary service.
+servers:
+- url: http://localhost:8080
+paths:
+  /health/live:
+    get:
+      summary: Process health
+      operationId: get_health_live
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /health/ready:
+    get:
+      summary: Continuity database readiness
+      operationId: get_health_ready
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/auth/login:
+    post:
+      summary: Login; set HttpOnly session cookie
+      operationId: post_api_v1_auth_login
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+  /api/v1/auth/session:
+    get:
+      summary: Current session and CSRF token
+      operationId: get_api_v1_auth_session
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke session
+      operationId: post_api_v1_auth_logout
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: Success
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/public/{slug}:
+    get:
+      summary: Safe business form metadata
+      operationId: get_api_v1_public_slug
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBusiness'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/public/{slug}/intents:
+    post:
+      summary: Durably accept intent before acknowledgment
+      operationId: post_api_v1_public_slug_intents
+      security: []
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntakeAck'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntentInput'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/public/receipt:
+    post:
+      summary: Lookup opaque receipt; no-store
+      operationId: post_api_v1_public_receipt
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptLookup'
+  /api/v1/workspaces/{workspace_id}/overview:
+    get:
+      summary: Tenant-scoped observed metrics
+      operationId: get_api_v1_workspaces_workspace_id_overview
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: window
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - 24h
+          - 7d
+          - all
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/integration:
+    get:
+      summary: Configured integration
+      operationId: get_api_v1_workspaces_workspace_id_integration
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+    patch:
+      summary: Owner enable or disable
+      operationId: patch_api_v1_workspaces_workspace_id_integration
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationPatch'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/workspaces/{workspace_id}/integration/probe:
+    post:
+      summary: Owner or operator request a coordinated health probe
+      operationId: post_api_v1_workspaces_workspace_id_integration_probe
+      security:
+      - sessionCookie: []
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/workspaces/{workspace_id}/intents:
+    get:
+      summary: List scoped request metadata
+      operationId: get_api_v1_workspaces_workspace_id_intents
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentPage'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - &id002
+        name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - &id003
+        name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: status
+        in: query
+        required: false
+        schema: &id009
+          type: string
+          enum:
+          - PENDING
+          - DELIVERING
+          - RETRY_WAIT
+          - DELIVERED
+          - NEEDS_REVIEW
+          - REVIEWED
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - booking
+          - inquiry
+          - order
+      - name: reference
+        in: query
+        required: false
+        schema: *id001
+      - name: window
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - 24h
+          - 7d
+          - all
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/intents/{intent_id}:
+    get:
+      summary: Scoped detail and attempts
+      operationId: get_api_v1_workspaces_workspace_id_intents_intent_id
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentDetail'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: intent_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/intents/{intent_id}/retry:
+    post:
+      summary: Operator retry with same ID
+      operationId: post_api_v1_workspaces_workspace_id_intents_intent_id_retry
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentRow'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: intent_id
+        in: path
+        required: true
+        schema: *id001
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/workspaces/{workspace_id}/intents/{intent_id}/review:
+    post:
+      summary: Operator mark reviewed, not delivered
+      operationId: post_api_v1_workspaces_workspace_id_intents_intent_id_review
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentRow'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: intent_id
+        in: path
+        required: true
+        schema: *id001
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/workspaces/{workspace_id}/incidents:
+    get:
+      summary: Incident history
+      operationId: get_api_v1_workspaces_workspace_id_incidents
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentPage'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - *id002
+      - *id003
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/incidents/{incident_id}:
+    get:
+      summary: Incident timeline and metrics
+      operationId: get_api_v1_workspaces_workspace_id_incidents_incident_id
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: incident_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/incidents/{incident_id}/export:
+    get:
+      summary: Redacted incident JSON report
+      operationId: get_api_v1_workspaces_workspace_id_incidents_incident_id_export
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: incident_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/audit:
+    get:
+      summary: Audit history
+      operationId: get_api_v1_workspaces_workspace_id_audit
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - *id002
+      - *id003
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/demo:
+    get:
+      summary: Demo-only ledger and fault state
+      operationId: get_api_v1_workspaces_workspace_id_demo
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/workspaces/{workspace_id}/demo/fault:
+    post:
+      summary: Isolated synthetic demo fault control
+      operationId: post_api_v1_workspaces_workspace_id_demo_fault
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoState'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoFault'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema: *id001
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /internal/v1/health:
+    get:
+      summary: Primary adapter readiness
+      operationId: get_internal_v1_health
+      security:
+      - serviceBearer: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      servers:
+      - url: http://primary-demo:8001
+        description: Internal demo service only
+  /internal/v1/intents:
+    post:
+      summary: Idempotent primary ingest; acknowledge after commit
+      operationId: post_internal_v1_intents
+      security:
+      - serviceBearer: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrimaryAck'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimaryInput'
+      servers:
+      - url: http://primary-demo:8001
+        description: Internal demo service only
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: ba_session
+    serviceBearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+          required:
+          - code
+          - message
+          - request_id
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: false
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - email
+      - password
+      additionalProperties: false
+    Session:
+      type: object
+      properties:
+        user_id: *id001
+        workspace_id: *id001
+        role:
+          type: string
+          enum:
+          - owner
+          - operator
+          - viewer
+        csrf_token:
+          type: string
+      required:
+      - user_id
+      - workspace_id
+      - role
+      - csrf_token
+      additionalProperties: false
+    BookingIntent:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - booking
+        name: &id004
+          type: string
+          minLength: 1
+          maxLength: 100
+        email: &id005
+          type: string
+          format: email
+          maxLength: 254
+        consent: &id006
+          type: boolean
+          enum:
+          - true
+        notice_version: &id007
+          type: string
+          maxLength: 20
+        note: &id008
+          type: string
+          maxLength: 500
+        service:
+          type: string
+          minLength: 1
+          maxLength: 80
+        preferred_date:
+          type: string
+          format: date
+      required:
+      - kind
+      - name
+      - email
+      - consent
+      - notice_version
+      - service
+      - preferred_date
+      additionalProperties: false
+    InquiryIntent:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - inquiry
+        name: *id004
+        email: *id005
+        consent: *id006
+        notice_version: *id007
+        note: *id008
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - kind
+      - name
+      - email
+      - consent
+      - notice_version
+      - subject
+      additionalProperties: false
+    OrderIntent:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - order
+        name: *id004
+        email: *id005
+        consent: *id006
+        notice_version: *id007
+        note: *id008
+        item_reference:
+          type: string
+          minLength: 1
+          maxLength: 80
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+      required:
+      - kind
+      - name
+      - email
+      - consent
+      - notice_version
+      - item_reference
+      - quantity
+      additionalProperties: false
+    IntentInput:
+      oneOf:
+      - $ref: '#/components/schemas/BookingIntent'
+      - $ref: '#/components/schemas/InquiryIntent'
+      - $ref: '#/components/schemas/OrderIntent'
+      discriminator:
+        propertyName: kind
+        mapping:
+          booking: '#/components/schemas/BookingIntent'
+          inquiry: '#/components/schemas/InquiryIntent'
+          order: '#/components/schemas/OrderIntent'
+    Receipt:
+      type: object
+      properties:
+        reference: *id001
+        status: *id009
+        received_at: &id010
+          type: string
+          format: date-time
+        message:
+          type: string
+      required:
+      - reference
+      - status
+      - received_at
+      - message
+      additionalProperties: false
+    IntakeAck:
+      type: object
+      properties:
+        reference: *id001
+        status: *id009
+        received_at: *id010
+        message:
+          type: string
+        receipt_token:
+          type: string
+          minLength: 32
+      required:
+      - reference
+      - status
+      - received_at
+      - message
+      - receipt_token
+      additionalProperties: false
+    ReceiptLookup:
+      type: object
+      properties:
+        receipt_token:
+          type: string
+          minLength: 32
+          maxLength: 200
+      required:
+      - receipt_token
+      additionalProperties: false
+    PublicBusiness:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        health: &id011
+          type: string
+          enum:
+          - UNKNOWN
+          - ONLINE
+          - DEGRADED
+          - OFFLINE
+          - RECOVERING
+        enabled:
+          type: boolean
+        services:
+          type: array
+          items:
+            type: string
+        notice_version:
+          type: string
+      required:
+      - name
+      - slug
+      - health
+      - enabled
+      - services
+      - notice_version
+      additionalProperties: false
+    Integration:
+      type: object
+      properties:
+        id: *id001
+        name:
+          type: string
+        enabled:
+          type: boolean
+        health: *id011
+        last_probe_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - name
+      - enabled
+      - health
+      - last_probe_at
+      additionalProperties: false
+    IntegrationPatch:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      additionalProperties: false
+    IntentRow:
+      type: object
+      properties:
+        id: *id001
+        kind:
+          type: string
+          enum:
+          - booking
+          - inquiry
+          - order
+        status: *id009
+        created_at: *id010
+        attempts: &id012
+          type: integer
+          minimum: 0
+        primary_id:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - kind
+      - status
+      - created_at
+      - attempts
+      - primary_id
+      additionalProperties: false
+    Attempt:
+      type: object
+      properties:
+        attempt_no: *id012
+        started_at: *id010
+        result:
+          type: string
+          enum:
+          - STARTED
+          - ACK
+          - TRANSIENT
+          - PERMANENT
+          - UNKNOWN
+        error_code:
+          type:
+          - string
+          - 'null'
+      required:
+      - attempt_no
+      - started_at
+      - result
+      - error_code
+      additionalProperties: false
+    IntentDetail:
+      type: object
+      properties:
+        record:
+          $ref: '#/components/schemas/IntentRow'
+        attempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attempt'
+        payload:
+          type:
+          - object
+          - 'null'
+          description: Only authorized operator/owner may see minimized payload; viewer
+            gets null.
+      required:
+      - record
+      - attempts
+      - payload
+      additionalProperties: false
+    Reason:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+      required:
+      - reason
+      additionalProperties: false
+    Overview:
+      type: object
+      properties:
+        health: *id011
+        last_probe_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        accepted: *id012
+        delivered: *id012
+        pending: *id012
+        needs_review: *id012
+        reviewed: *id012
+        oldest_pending_seconds:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        window_start: *id010
+        window_end: *id010
+      required:
+      - health
+      - last_probe_at
+      - accepted
+      - delivered
+      - pending
+      - needs_review
+      - reviewed
+      - oldest_pending_seconds
+      - window_start
+      - window_end
+      additionalProperties: false
+    Incident:
+      type: object
+      properties:
+        id: *id001
+        integration_id: *id001
+        status:
+          type: string
+          enum:
+          - OPEN
+          - RECOVERING
+          - CLOSED
+          - CLOSED_WITH_REVIEW
+        opened_at: *id010
+        recovery_cutoff:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        closed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - integration_id
+      - status
+      - opened_at
+      - recovery_cutoff
+      - closed_at
+      additionalProperties: false
+    IncidentDetail:
+      type: object
+      properties:
+        incident:
+          $ref: '#/components/schemas/Incident'
+        metrics:
+          $ref: '#/components/schemas/Overview'
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              at: *id010
+              code:
+                type: string
+              description:
+                type: string
+            required:
+            - at
+            - code
+            - description
+            additionalProperties: false
+      required:
+      - incident
+      - metrics
+      - events
+      additionalProperties: false
+    Audit:
+      type: object
+      properties:
+        id: *id001
+        action:
+          type: string
+        actor_kind:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type:
+          - string
+          - 'null'
+        correlation_id: *id001
+        occurred_at: *id010
+      required:
+      - id
+      - action
+      - actor_kind
+      - target_type
+      - target_id
+      - correlation_id
+      - occurred_at
+      additionalProperties: false
+    IntentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntentRow'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: false
+    IncidentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Incident'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: false
+    AuditPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Audit'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: false
+    DemoFault:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - offline
+          - restore
+          - drop_next_response
+          - conflict_next
+      required:
+      - mode
+      additionalProperties: false
+    DemoState:
+      type: object
+      properties:
+        offline:
+          type: boolean
+        primary_count:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        mode:
+          type: string
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntentRow'
+      required:
+      - offline
+      - primary_count
+      - mode
+      - records
+      additionalProperties: false
+    PrimaryInput:
+      type: object
+      properties:
+        tenant_key:
+          type: string
+        integration_id: *id001
+        external_intent_id: *id001
+        payload_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        payload:
+          $ref: '#/components/schemas/IntentInput'
+      required:
+      - tenant_key
+      - integration_id
+      - external_intent_id
+      - payload_hash
+      - payload
+      additionalProperties: false
+    PrimaryAck:
+      type: object
+      properties:
+        external_intent_id: *id001
+        primary_id: *id001
+        payload_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      required:
+      - external_intent_id
+      - primary_id
+      - payload_hash
+      additionalProperties: false
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - unavailable
+      required:
+      - status
+      additionalProperties: false

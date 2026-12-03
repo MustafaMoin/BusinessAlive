@@ -1,0 +1,13 @@
+[   0.1s] logged in as owner of Northline Studio
+[  10.3s] primary ONLINE
+[  11.4s] healthy request d2c48daa DELIVERED
+[  11.5s] primary set offline (demo fault)
+[  39.7s] health OFFLINE
+[  39.9s] 3 requests accepted during outage: ['PENDING', 'PENDING', 'PENDING']
+[  44.9s] incident 951d8bd7 OPEN
+[  45.0s] primary restored
+[  71.2s] all outage requests DELIVERED
+[  75.3s] incident closed: CLOSED; events: ['FIRST_FAILED_PROBE', 'OPENED', 'RECOVERING', 'CLOSED']
+[  75.3s] primary store gained exactly 4 records for 4 requests
+[  75.3s] overview reconciles: accepted=4 delivered=4 pending=0
+[  75.3s] PASS
