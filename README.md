@@ -1,29 +1,90 @@
 # BusinessAlive
 
-> Keep business moving when primary systems fail.
+**Keep taking booking requests when your booking system is down, and prove that none were lost.**
 
-BusinessAlive saves customer requests in its own store when a business's primary booking system is down, then passes
-them to that system once it recovers. Each request reaches the primary exactly once, keyed by a stable ID. It does
-not guarantee bookings, uptime, or payments. Verified status and open blockers are in
-[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+Live demo: **https://businessalive.tech** · API: `https://api.businessalive.tech` · Built with Kiro for Kiroween 2026 (Frankenstein)
 
-## How it works
+When a small business's booking system fails, customers usually meet an error page and leave. BusinessAlive sits in
+front of that system. It saves each customer request in its own store, passes it on **exactly once** when the system
+is back, and closes the outage with a **digitally signed report** that anyone can check. It does not confirm
+bookings, take payments or promise uptime, and it says so to the customer.
+
+## Try it in 2 minutes (judges)
+No account is needed.
+1. Open **https://businessalive.tech** and press **Break it yourself**. You get a private sandbox with its own demo
+   booking system for 24 hours.
+2. In the **Recovery lab**, follow the 7-step mission:
+   - press **Take your system offline**;
+   - press **Send 10** (sample customers fill in the real booking form);
+   - press **Restore primary**.
+3. Watch the saved requests go through, then press **Generate signed proof** and open the verify link in a private
+   window. Edit a number in the downloaded JSON and upload it at `/verify`: the page says **Not verified**.
+
+On the free hosted demo the worker runs once a minute, so detecting the outage and the recovery takes about
+3 minutes each (about 30 s on Docker, where it runs every 10 s). Demo accounts for the shared "Northline Studio"
+workspace are provided privately on Devpost.
+
+## What it does
+| Feature | What you see | Where it lives |
+|---|---|---|
+| Independent intake | Customer form at `/b/<business>` keeps working while the booking system is down; a receipt link shows honest status | `services/continuity/app/api/v1/public.py` |
+| Exactly-once relay | Each request has a stable ID and content hash; leases, fencing and an idempotent adapter mean a retry never creates a second booking | `services/worker/worker.py` |
+| Outage lifecycle | Health checks open an incident, a recovery cutoff, and close it only when the backlog is delivered or reviewed | worker + `Incidents` page |
+| Signed proof reports | Measured from stored rows, sealed with the audit-log head, signed with Ed25519; public `/verify` page | `services/continuity/app/proof.py` |
+| Tamper-evident audit log | Hash chain kept by a database trigger; updates, deletes and TRUNCATE are rejected | migrations `0002`, `0003` |
+| Recovery lab (chaos) | 6 real failure modes: offline, lost reply, slow system, worker crash, refused request, rush of customers | `Demo` page + `primary-demo` |
+| Outage time machine | Replays an incident from stored probes and timestamps | `/app/incidents/:id` |
+| Outage inbox | Mobile list of waiting customers with a call-back link | `/app/requests?tab=inbox` |
+| Impact estimate | Saved requests × the owner's own average value, labelled as an estimate | Settings + proof report |
+| Embeddable notice | One script tag shows a "leave your request" bar on the merchant's site only while it is down | `apps/web/public/embed.js` |
+| Roles and security | Owner / operator / viewer, CSRF, Argon2 passwords, rate limits, body size limits, tenant isolation | `services/continuity/app/api` |
+
+## Why "Frankenstein"
+BusinessAlive stitches unrelated parts into one living system. The web app and a per-minute cron run on Cloudflare,
+the Python API and a serverless worker run on Vercel, Postgres runs on Supabase, and a separate demo "primary" acts as
+the merchant's booking system. The same code also runs as a classic long-running stack in Docker Compose. One
+protocol (stable IDs, payload hashes, leases, fencing) holds the pieces together.
+
+## Architecture
 ```
-Customer browser ──▶ Continuity API ──▶ Continuity Postgres (schema "ba")
-   (/b/:slug)        saves first, then 202        │
-                                                   ▼
-                                    Worker: health probes, leased relay,
-                                    retries with backoff, incident lifecycle
-                                                   │  bearer secret, same intent ID + payload hash
-                                                   ▼
-                                    Primary demo adapter ──▶ its own store (SQLite locally / Postgres in Docker)
+Customer ──▶ businessalive.tech (Cloudflare Worker: React app, embed.js, cron every minute)
+                 │ fetch                                     │ POST /internal/tick (secret)
+                 ▼                                           ▼
+          api.businessalive.tech (Vercel, FastAPI) ── one worker cycle per tick: probes, relay, recovery, alerts
+                 │ saves first, then 202                     │ same request ID + payload hash, bearer secret
+                 ▼                                           ▼
+          Supabase Postgres (schema "ba")            Demo primary (Vercel) ── its own schema "primary_demo"
 ```
-The protocol is in `docs/04-continuity-protocol.md`. Contracts are in `contracts/`. Design decisions are in `docs/adr/`.
+Locally the same services run in Docker Compose with two separate Postgres containers and a long-running worker.
+Decisions are recorded in `docs/adr/` (ADR-0004 covers the free hosting trade-offs). The protocol is in
+`docs/04-continuity-protocol.md`, contracts are in `contracts/`, and the deployment guide is `docs/DEPLOY.md`.
 
-## Run locally without Docker (Windows / PowerShell)
-Prerequisites: Python 3.12, Node 18+, and a Postgres database you can reach (local or hosted, e.g. Supabase).
+## Evidence
+| Check | Result | Output |
+|---|---|---|
+| Backend tests (property + integration, real Postgres, real primary process killed and restarted) | 56 passed | `docs/evidence-pytest.txt` |
+| Browser tests (axe WCAG 2.2 AA at 320–1440 px, 200% zoom, keyboard, full sandbox mission) | 114 passed | `docs/evidence-ui.txt` |
+| Live walkthrough: sandbox → outage → recovery → proof → verify → tamper rejected | PASS | `docs/evidence-lab-walkthrough.txt` |
+| Platform audit (security, correctness, UI/UX) with fixes and open items | — | `docs/audit-2026-12-03.md` |
 
-1. **Env files** (all gitignored). Create `services/continuity/.env`, then copy it to `services/worker/.env`:
+Full requirement-by-requirement status: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+How Kiro was used: [KIRO_USAGE.md](KIRO_USAGE.md) and the `.kiro/` directory (specs, steering, hooks).
+
+## Run it yourself (Docker, recommended)
+```powershell
+copy .env.example .env.docker      # fill in the random values; generate each with:
+python -c "import secrets;print(secrets.token_urlsafe(32))"
+docker compose --env-file .env.docker up --build -d
+docker compose --env-file .env.docker exec continuity-api python -m app.seed
+```
+Open http://localhost:3000. Locally the demo accounts are `owner@demo.businessalive.io`,
+`operator@demo.businessalive.io` and `viewer@demo.businessalive.io`, password `demo123`. The public deployment uses a
+different password, and the seed refuses `demo123` for https deployments.
+
+<details><summary>Run without Docker (Windows / PowerShell)</summary>
+
+Prerequisites: Python 3.12, Node 18+, a reachable Postgres.
+1. Create `services/continuity/.env` and copy it to `services/worker/.env`:
    ```
    DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@HOST:5432/DBNAME
    DB_SCHEMA=ba
@@ -32,75 +93,32 @@ Prerequisites: Python 3.12, Node 18+, and a Postgres database you can reach (loc
    SECRET_KEY=<random>
    RECEIPT_HMAC_SECRET=<random>
    ```
-   Then create `services/primary-demo/.env`:
-   ```
-   ADAPTER_SECRET=<same value as PRIMARY_ADAPTER_SECRET>
-   PRIMARY_DATABASE_URL=sqlite+aiosqlite:///./primary_demo.db
-   DEMO_MODE=true
-   ```
-   Generate each random value with `python -c "import secrets;print(secrets.token_urlsafe(32))"`.
-2. **Install**:
-   ```powershell
-   pip install -r services/continuity/requirements.txt -r services/primary-demo/requirements.txt
-   cd apps/web; npm install; cd ../..
-   ```
-3. **Migrate and seed** (idempotent): `python scripts/seed.py`
-4. **Start four terminals**:
-   ```powershell
-   cd services/primary-demo; python -m uvicorn app.main:app --port 8081 --env-file .env
-   cd services/continuity;   python -m uvicorn app.main:app --port 8080
-   cd services/worker;       python worker.py
-   cd apps/web;              npm run dev        # http://localhost:3000
-   ```
-5. **Check it end to end**: `python scripts/smoke.py` (takes about 4 minutes; it takes the demo primary offline and back).
+   and `services/primary-demo/.env` with `ADAPTER_SECRET=<same as PRIMARY_ADAPTER_SECRET>`,
+   `PRIMARY_DATABASE_URL=sqlite+aiosqlite:///./primary_demo.db`, `DEMO_MODE=true`.
+2. `pip install -r services/continuity/requirements.txt -r services/primary-demo/requirements.txt`, then
+   `cd apps/web; npm install`.
+3. `cd services/continuity; python -m app.db.migrate; python -m app.seed`
+4. Start the primary (`uvicorn app.main:app --port 8081`), the API (`uvicorn app.main:app --port 8080`), the worker
+   (`python worker.py`) and the web app (`npm run dev`).
+</details>
 
-## Run with Docker (verified)
-```powershell
-# .env.docker holds the compose secrets (keys listed in .env.example); create it once, it is gitignored
-docker compose --env-file .env.docker up --build -d
-docker compose --env-file .env.docker exec continuity-api python -m app.seed
-```
-
-## Demo accounts (synthetic data only)
-| Role | Email | Password |
-|---|---|---|
-| Owner | owner@demo.businessalive.io | demo123 |
-| Operator | operator@demo.businessalive.io | demo123 |
-| Viewer | viewer@demo.businessalive.io | demo123 |
-
-Public form: `http://localhost:3000/b/northline`. Recovery Lab (owner/operator): `/app/demo`.
-
-## Tests and measurements
+## Tests
 ```powershell
 pip install pytest pytest-asyncio hypothesis aiosqlite pyyaml
-docker compose --env-file .env.docker --profile test up -d test-db   # throwaway local test database
+docker compose --env-file .env.docker --profile test up -d test-db
 $env:TEST_DATABASE_URL='postgresql+asyncpg://test:test@127.0.0.1:55433/test'
-python -m pytest -v                        # backend: property + integration (~2 min on the local test-db)
-cd apps/web; npx playwright test; cd ../.. # browser: axe + 360/768/1440 + keyboard + flows (needs stack running, uses installed Chrome)
-python scripts/smoke.py                    # live outage → recovery walkthrough (seeded northline workspace)
-python scripts/smoke_lab.py                # sandbox → outage → recovery → signed proof → public verify (no seed needed)
-python scripts/bench.py intake             # NFR-03 (start the API with $env:INTAKE_RATE_PER_MINUTE='5000')
-python scripts/bench.py recovery           # NFR-05 (uses its own synthetic "bench" workspace)
-python scripts/openapi_diff.py             # runtime API vs contracts/openapi.yaml
+python -m pytest -v                         # backend (~1 min)
+cd apps/web; npx playwright test; cd ../..  # browser (needs the Docker stack on :3000, uses installed Chrome)
+python scripts/smoke_lab.py                 # live walkthrough (add --api https://api.businessalive.tech for production)
+python scripts/secret_scan.py               # no secrets in tracked files
 ```
-Property tests need nothing external. Integration tests read `DATABASE_URL` from `services/continuity/.env` (or
-`TEST_DATABASE_URL`), create and drop a throwaway `ba_test_*` schema, and start and kill a real primary-demo process.
-Results from the last run are in `docs/evidence-*`.
 
-## Routes
-Public: `/`, `/login`, `/docs`, `/b/:slug`, `/receipt`, `/verify`, `/verify/:reportId`. Signed in: `/app/overview`,
-`/app/integrations`, `/app/requests` (`?tab=inbox` for the outage inbox), `/app/incidents`, `/app/incidents/:id` (time machine),
-`/app/audit`, `/app/demo` (Recovery Lab), `/app/proof`, `/app/settings`.
-
-## Beyond P0 (ADR-0003)
-Signed proof reports anyone can verify, a tamper-evident audit chain, a one-click judge sandbox (`Break it yourself` on the
-landing page), six chaos scenarios, an outage time machine, an owner-entered impact estimate, an embeddable outage notice
-(`public/embed.js`, sample at `/embed-demo.html`) and email alerts through Resend (off until `RESEND_API_KEY` and
-`ALERT_FROM_EMAIL` are set). See `docs/adr/0003-proof-sandbox-chaos-alerts.md`.
-
-## Scope and disclaimer
-P0 hackathon build with synthetic data. It is not production-ready and not an SLA-backed product. P1/P2 items are
-in `docs/09-commercial-roadmap.md`.
+## Honest scope
+- This is a demo build with sample data. It does not guarantee uptime, and a saved request is not a confirmed booking.
+- It works with booking systems that expose a duplicate-safe adapter (see `/docs` in the app).
+- The free hosted demo checks once a minute, and its demo primary shares the Supabase instance (separate schema), so
+  it does not claim independent failure domains. Email alerts need a verified sending domain and are off.
+- Open items: `docs/audit-2026-12-03.md` (Open section) and `IMPLEMENTATION_STATUS.md`.
 
 ## License
-MIT. See LICENSE.
+MIT. See [LICENSE](LICENSE).

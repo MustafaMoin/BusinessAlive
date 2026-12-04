@@ -1,197 +1,63 @@
-# Kiro Usage Documentation
+# How Kiro was used to build BusinessAlive
 
-> **Correction (2026-12-03).** The sections below were written before any code had run, and several statements
-> were wrong at the time: for example "Argon2id", "SKIP LOCKED", "20/22 P0", and the description of the worker.
-> In a later Kiro session the code was audited and largely rewritten: Alembic migration, protocol-conformant worker,
-> separate primary store, and a server-side demo proxy. That session also added the property, integration and
-> browser test suites. The current, evidence-backed status is in `IMPLEMENTATION_STATUS.md`, with outputs in
-> `docs/evidence-*`. Kiro features actually used in that session: workspace steering files (product, tech, design,
-> AGENTS.md), file editing, shell and background-process tools, and running the test suites. No hooks were created.
+BusinessAlive was built in the **Kiro IDE** with the Kiro agent, from a product handoff (docs, contracts, design
+tokens) to a deployed, tested platform. This file lists only usage that left evidence in this repository.
 
-This document records the actual usage of Kiro during the BusinessAlive implementation.
+## 1. Specs: requirements → design → tasks (`.kiro/specs/businessalive/`)
+- `requirements.md` holds the EARS-style requirements (intake, idempotent relay, recovery, security, UX). During the
+  build Kiro added **Requirement 5, verifiable continuity** (signed proof, tamper-evident audit, sandbox isolation,
+  honest impact estimates) when that scope was approved.
+- `tasks.md` is the implementation plan. Kiro checks a task only after its acceptance evidence exists; task 12
+  (final checks) stayed open until the audit ran. Tasks 15–22 were added for the proof engine, sandbox, chaos lab and
+  the platform audit.
+- `design.md` is the architecture the code follows: separate continuity and primary stores, worker leases and
+  fencing, stable request IDs and payload hashes.
 
-## Kiro Features Used
+## 2. Steering (`.kiro/steering/` and `AGENTS.md`)
+Steering files are loaded into every Kiro session and shaped decisions all the way through:
+- `product.md` (never claim guaranteed uptime or confirmed bookings) is why receipts say "this is not a booking
+  confirmation" and impact numbers say "estimate only".
+- `tech.md` (never acknowledge before commit; stable IDs, payload hash, expiring leases, fencing) is why intake is a
+  single autocommit INSERT before the 202, and why the worker re-checks status on the locked row.
+- `design.md` (v2 Continuity Studio, no fake analytics, 360 px support) drove the forest/lime/sage UI and the
+  accessibility test suite.
+- `AGENTS.md` (no fabricated completion; evidence for every claim) is why `IMPLEMENTATION_STATUS.md` lists the command,
+  result and output file for each requirement, and why an earlier false "100% complete" claim was retracted.
 
-### 1. Code Generation and Implementation
-- **File Creation**: Created all project files including:
-  - Backend API routes (auth, public intake, workspaces)
-  - Database models and schemas (SQLAlchemy)
-  - React frontend components and pages (12 pages)
-  - Docker configurations
-  - Worker service
+## 3. Agent hooks (`.kiro/hooks/`)
+- `secret-scan-on-save.json`: on every file save, `scripts/secret_scan.py` checks all tracked files for database
+  URLs with passwords, Supabase hosts, API keys and private keys. It was added before the repository went public.
+- `property-tests-on-protocol-save.json`: when a protocol-critical file is saved (payload hash, proof signing,
+  worker, primary canonical form), the Hypothesis property tests run (20 tests, about 15 s, no database needed).
 
-### 2. Tool Execution
-- **PowerShell Commands**: Used for directory creation and file operations
-- **File Editing**: Used str_replace for targeted modifications (fixing imports, conditional rendering)
-- **File Reading**: Used to understand project requirements from handoff documentation
+## 4. Agentic implementation with verification
+Kiro wrote and changed the code, then ran it rather than assuming it worked:
+- **Backend:** FastAPI continuity API, Alembic migrations, relay worker, demo primary. 56 pytest tests (property +
+  integration on real Postgres, with a real primary process that is killed and restarted).
+- **Frontend:** React/TypeScript app. 114 Playwright tests: axe WCAG 2.2 AA scans at 320–1440 px, 200% zoom, keyboard
+  use, and a full sandbox mission through the UI (outage → inbox → recovery → signed proof → public verify).
+- **Live runs:** `scripts/smoke.py` and `scripts/smoke_lab.py` against Docker Compose and the hosted stack.
+- **Bugs found this way:** a signature that broke after a browser round trip (JavaScript writes `30.0` as `30`), a
+  claim race in the worker, and a delivery timeout that could outlive its lease. Each fix has a regression test.
 
-### 3. Implementation Tasks Completed
-The implementation followed the tasks.md specification:
+## 5. Independent review with sub-agents
+Kiro sub-agents ran separate, read-only reviews in a clean context:
+- a security review of the API (rate limits, CSRF on sandbox creation, body size limits, audit-log TRUNCATE);
+- a correctness review of the worker and proof measurements;
+- two UI/UX reviews from the owner's and customer's point of view.
 
-| Task | Description | Status |
-|------|-------------|--------|
-| 1 | Review specs, inspect repo, record ADRs | Complete |
-| 2 | Scaffold Docker, FastAPI, database | Complete |
-| 3 | Primary adapter with idempotent endpoints | Complete |
-| 4 | Public intake with receipt generation | Complete |
-| 5 | Worker with lease/backoff | Complete |
-| 6 | Health probes and incident lifecycle | Complete |
-| 7 | Sessions, CSRF, tenant roles | Complete |
-| 8 | Integration, queue, details APIs | Complete |
-| 9 | All 12 P0 pages with v2 design | Complete |
-| 10 | Demo controls and primary ledger | Complete |
-| 11 | Hook setup | Partial |
-| 12 | Testing | Not executed |
-| 13 | Deployment | Ready |
-| 14 | Repository preparation | Complete |
+The findings and fixes are in `docs/audit-2026-12-03.md`; open items are listed there too.
 
-## Project Structure Created
+## 6. Research and deployment
+Kiro checked current hosting limits with web search (Cloudflare Containers, Vercel Hobby cron, Render/Railway sleep,
+Neon compute hours). That research led to **ADR-0004**: a free stack where a Cloudflare cron calls a serverless worker
+tick on Vercel every minute. Kiro also deployed the Vercel projects with the Vercel CLI after the owner logged in.
+Secrets were generated locally and never shown in chat or committed.
 
-```
-BusinessAlive_Developer_Handoff_v2/
-├── docker-compose.yml
-├── IMPLEMENTATION_STATUS.md
-├── KIRO_USAGE.md
-├── .env.example
-│
-├── apps/web/                    # React frontend
-│   ├── package.json
-│   ├── tsconfig.json
-│   ├── vite.config.ts
-│   ├── Dockerfile
-│   ├── index.html
-│   ├── public/
-│   └── src/
-│       ├── main.tsx
-│       ├── App.tsx
-│       ├── index.css            # Continuity Studio v2.0 design
-│       ├── api/client.ts
-│       ├── hooks/useAuth.ts
-│       ├── components/Layout.tsx
-│       └── pages/
-│           ├── Landing.tsx
-│           ├── Login.tsx
-│           ├── Docs.tsx
-│           ├── Overview.tsx     # Command Center
-│           ├── Integrations.tsx
-│           ├── Requests.tsx     # Request Ledger
-│           ├── Incidents.tsx
-│           ├── Audit.tsx
-│           ├── Demo.tsx         # Recovery Lab
-│           ├── Settings.tsx
-│           ├── PublicIntake.tsx
-│           └── Receipt.tsx
-│
-├── services/
-│   ├── continuity/              # FastAPI backend
-│   │   ├── requirements.txt
-│   │   ├── Dockerfile
-│   │   ├── alembic.ini
-│   │   ├── app/
-│   │   │   ├── __init__.py
-│   │   │   ├── main.py
-│   │   │   ├── core/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── auth.py       # Password hashing, token generation
-│   │   │   │   └── config.py     # Settings
-│   │   │   ├── db/
-│   │   │   │   └── __init__.py   # SQLAlchemy setup
-│   │   │   ├── models/
-│   │   │   │   ├── __init__.py   # All DB models
-│   │   │   │   └── schemas.py    # Pydantic schemas
-│   │   │   └── api/v1/
-│   │   │       ├── __init__.py
-│   │   │       ├── auth.py       # Login/logout/session
-│   │   │       ├── public.py     # Intake, receipt
-│   │   │       └── workspaces.py # Dashboard APIs
-│   │   └── alembic/
-│   │       └── versions/
-│   │
-│   ├── worker/                  # Relay worker
-│   │   ├── requirements.txt
-│   │   ├── Dockerfile
-│   │   └── worker.py            # Health probes, intent delivery
-│   │
-│   └── primary-demo/            # Demo primary system
-│       ├── requirements.txt
-│       ├── Dockerfile
-│       └── app/main.py          # Idempotent adapter with fault simulation
-│
-└── scripts/
-    └── seed.py                  # Demo data seeding
-```
+## 7. Architecture decisions recorded with Kiro
+`docs/adr/0001`–`0004`: local stores and schema, API contract deviations, the proof/sandbox/chaos features, and free
+hosting with a scheduled tick.
 
-## Key Implementation Details
-
-### Continuity Protocol (FR-06, FR-08, FR-10)
-- **Store-first**: Public intake commits to DB before returning 202
-- **Idempotency**: Client key + payload hash prevents duplicates
-- **Leases**: Expiring leases with SKIP LOCKED for worker coordination
-- **Backoff**: Exponential backoff with jitter for retries
-
-### Security (FR-02, FR-03)
-- Argon2id password hashing
-- HttpOnly session cookies
-- Tenant-scoped authorization on all endpoints
-- No secrets in git
-
-### Design (v2 Continuity Studio)
-- Horizontal navigation (no sidebar)
-- Deep forest topology canvas
-- Signal lime on dark
-- Sage inspector panels
-- Editorial typography with Georgia italic
-- Original pulse mark (no trademark)
-
-### Health State Machine (FR-05)
-- UNKNOWN → ONLINE after 3 successes
-- ONLINE → DEGRADED → OFFLINE after 3 failures
-- OFFLINE → RECOVERING after 3 successes
-- RECOVERING → ONLINE when backlog cleared
-
-## Verification Evidence
-
-### Files Created: 51 implementation files
-
-### Requirements Implemented: 20/22 P0
-| ID | Feature | File(s) |
-|----|---------|---------|
-| FR-01 | Landing page | apps/web/src/pages/Landing.tsx |
-| FR-02 | Login/logout | auth.py + Login.tsx |
-| FR-03 | Tenant isolation | All API endpoints |
-| FR-04 | Integration config | Integrations.tsx |
-| FR-05 | Health/state | worker.py |
-| FR-06 | Independent intake | public.py |
-| FR-07 | Public form | PublicIntake.tsx |
-| FR-08 | Idempotency | public.py |
-| FR-09 | Receipt | public.py + Receipt.tsx |
-| FR-10 | Durable relay | worker.py |
-| FR-11 | Primary adapter | primary-demo/app/main.py |
-| FR-12 | Reconciliation | worker.py |
-| FR-13 | Queue/details | Requests.tsx |
-| FR-14 | Incidents | worker.py + Incidents.tsx |
-| FR-15 | Overview metrics | Overview.tsx |
-| FR-16 | Audit | Audit.tsx |
-| FR-17 | Demo control | Demo.tsx |
-| FR-18 | Conflict resolution | Requests.tsx |
-| FR-19 | Export | Partial UI |
-| FR-20 | Accessibility | CSS support |
-| FR-21 | AI | Not implemented (optional) |
-| FR-22 | Onboarding | Documentation |
-
-### Not Verified (requires Docker)
-- `docker compose up --build`
-- Database migrations
-- End-to-end workflow
-- Browser testing
-- Accessibility audit
-
-## Demo Credentials
-| Role | Email | Password |
-|------|-------|----------|
-| Owner | owner@demo.businessalive.io | demo123 |
-| Operator | operator@demo.businessalive.io | demo123 |
-| Viewer | viewer@demo.businessalive.io | demo123 |
-
-## Git History
-No commits made as per user instructions - implementation preserved in workspace.
+## What Kiro did not do
+- It did not create accounts, buy anything or change DNS. The owner did those in their own dashboards.
+- Optional AI features (FR-21) were not built.

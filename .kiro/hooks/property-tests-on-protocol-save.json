@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Protocol property tests on save",
+      "trigger": "PostFileSave",
+      "description": "When a protocol-critical backend file is saved (payload hash, health state machine, proof signing, worker, primary canonical form), run the Hypothesis property tests, which need no database and finish in seconds.",
+      "matcher": "(services[\\\\/](continuity[\\\\/]app[\\\\/](core[\\\\/]auth|proof)|worker[\\\\/]worker|primary-demo[\\\\/]app[\\\\/]canonical)\\.py)$",
+      "action": {
+        "type": "command",
+        "command": "python -m pytest -q -p no:cacheprovider tests/property",
+        "timeout": 120
+      }
+    }
+  ]
+}

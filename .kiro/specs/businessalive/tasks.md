@@ -10,10 +10,10 @@
 - [x] 8. Implement integration, queue, details, operator retry/review and metrics/report APIs.
 - [x] 9. Build all 12 P0 routes in the v2 Continuity Studio design, with reusable typography, top navigation, topology, inspector, manifests, forms, permission checks and all API-backed states. Run visual and functional acceptance checks in docs/14-design-implementation.md.
 - [x] 10. Add isolated demo controls and primary read-only ledger. Verify demo role limits.
-- [ ] 11. Add actual Kiro hook for targeted tests, record meaningful Kiro activity. No fabricated evidence.
-- [ ] 12. Execute full acceptance matrix, benchmark, accessibility, secret scan, fix issues. (Tests, benchmarks and axe done; final secret scan and deep audit pending.)
-- [ ] 13. Deploy to verified test environment, document limits, run independent smoke test.
-- [ ] 14. Prepare public repository/license, actual demo video, Devpost copy and final checklist.
+- [x] 11. Add actual Kiro hook for targeted tests, record meaningful Kiro activity. No fabricated evidence. (`.kiro/hooks/`: secret scan on save, property tests on protocol save; KIRO_USAGE.md rewritten from evidence.)
+- [x] 12. Execute full acceptance matrix, benchmark, accessibility, secret scan, fix issues. (56 backend + 114 browser tests, `scripts/secret_scan.py`, audit in docs/audit-2026-12-03.md.)
+- [ ] 13. Deploy to verified test environment, document limits, run independent smoke test. (Vercel API + primary live and ticking; custom domains and hosted smoke test pending.)
+- [ ] 14. Prepare public repository/license, actual demo video, Devpost copy and final checklist. (Devpost copy, video script and blog/social drafts in docs/submission/; repo visibility, video recording and submission are owner actions.)
 
 ## ADR-0003 (beyond P0, approved by the owner)
 - [x] 15. Tamper-evident audit chain (DB trigger, append-only) with SQL re-verification. Evidence: test_proof_and_lab.py.
