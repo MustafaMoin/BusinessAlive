@@ -63,3 +63,6 @@ playwright-report/
 
 .hypothesis/
 docs/evidence-ui-raw.txt
+
+# Recorded demo video (uploaded to YouTube, not committed)
+docs/submission/video/
