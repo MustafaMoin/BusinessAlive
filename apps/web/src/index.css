@@ -1088,3 +1088,7 @@ body { font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility
 .tech-details { margin-top: 12px; }
 .tech-details summary { cursor: pointer; min-height: var(--touch-target); display: inline-flex; align-items: center; font-weight: 600; }
 @media print { .tech-details:not([open]) > *:not(summary) { display: block; } }
+
+/* Sign-in: hint on the dark demo panel must stay readable (WCAG AA on forest). */
+.demo-hint { margin: 6px 0 10px; font-size: 14px; line-height: 1.5; color: var(--color-dark-muted); }
+.demo-hint a { color: var(--color-signal); font-weight: 600; text-decoration: underline; }

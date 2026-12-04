@@ -55,7 +55,7 @@ export default function Login() {
           </p>
           <div className="demo-accounts">
             <h2 className="eyebrow" style={{ color: 'var(--color-signal)' }}>Demo accounts{LOCAL ? ' · password demo123' : ''}</h2>
-            {!LOCAL && <p className="text-sm" style={{ margin: '4px 0 8px' }}>Ask the team for the demo password, or use <Link to="/">Break it yourself</Link> on the home page for a private sandbox with no sign-in.</p>}
+            {!LOCAL && <p className="demo-hint">Judges: the password is in the private testing field of the Devpost submission. No account needed to try it: <Link to="/">Break it yourself</Link> opens a private sandbox.</p>}
             <ul>
               {DEMO.map((d) => (
                 <li key={d.role}>
