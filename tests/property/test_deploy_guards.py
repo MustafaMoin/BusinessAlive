@@ -29,3 +29,14 @@ def test_public_seed_refuses_default_password(monkeypatch):
         seed.demo_password("https://businessalive.tech")
     monkeypatch.setenv("DEMO_PASSWORD", "a-unique-judge-password")
     assert seed.demo_password("https://businessalive.tech") == "a-unique-judge-password"
+
+
+def test_vercel_requirements_match_continuity():
+    import os
+    from tests.conftest import ROOT
+
+    def pkgs(path):
+        with open(path, encoding="utf-8") as f:
+            return sorted(l.strip() for l in f if l.strip() and not l.startswith("#"))
+    assert pkgs(os.path.join(ROOT, "services", "requirements.txt")) == pkgs(
+        os.path.join(ROOT, "services", "continuity", "requirements.txt"))

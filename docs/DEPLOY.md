@@ -13,6 +13,8 @@ Use the **Session pooler** connection string (Project → Connect). Vercel has n
 Continuity: the existing project. Apply migrations once from a machine with its URL in `services/continuity/.env`:
 `cd services/continuity; python -m app.db.migrate`. Primary: a new project; its tables are created on first request.
 
+Both `vercel.json` files pin functions to `syd1`, next to the Supabase region (ap-southeast-2). Change both together if the database moves.
+
 ## 2. Demo primary (Vercel project 1)
 Import the GitHub repo, **Root Directory `services/primary-demo`**, framework "Other". Environment variables:
 `ADAPTER_SECRET`, `PRIMARY_DATABASE_URL` (primary project's session-pooler URL), `DEMO_MODE=true`, `DB_POOL_SIZE=2`.
@@ -33,7 +35,7 @@ Import the same repo, **Root Directory `services`**, framework "Other". Environm
 | `CLIENT_IP_HEADER` | `x-real-ip` |
 | `SERVERLESS` | `1` |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `3` / `2` |
-| `PROBE_INTERVAL_SECONDS` / `PROBE_STALE_SECONDS` | `45` / `180` |
+| `PROBE_INTERVAL_SECONDS` / `PROBE_STALE_SECONDS` / `PROBE_TIMEOUT_SECONDS` | `45` / `180` / `10` (serverless cold starts) |
 
 Domains: add `api.businessalive.tech`; in Cloudflare DNS add the CNAME Vercel shows, **DNS only (grey cloud)**.
 
