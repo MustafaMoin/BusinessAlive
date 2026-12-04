@@ -81,7 +81,7 @@ export default function Audit() {
                     </div>
                   </td>
                   <td data-label="Action">
-                    <span title={event.action}>{describeAudit(event.action)}</span>
+                    <span title={event.action}>{describeAudit(event.action, event.metadata)}</span>
                   </td>
                   <td data-label="Target" className="mono text-sm">{event.target_type}: {event.target_id?.slice(0, 8) ?? '—'}</td>
                   <td data-label="Correlation" className="mono text-sm">{event.correlation_id?.slice(0, 8)}...</td>

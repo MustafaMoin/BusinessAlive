@@ -315,6 +315,10 @@ async def incident_export(incident_id: uuid.UUID, format: str = Query("json", pa
 
 
 # --- Audit (FR-16) ---
+# Metadata keys safe to show in the UI: enumerated values only, never free-text reasons or addresses.
+AUDIT_SAFE_KEYS = {"from", "to", "mode", "count", "status", "format", "verdict", "enabled"}
+
+
 @router.get("/audit", response_model=AuditPage)
 async def list_audit(cursor: Optional[str] = None, limit: int = Query(50, ge=1, le=200),
                      ctx: TenantCtx = Depends(tenant("owner", "operator")), db: AsyncSession = Depends(get_db)):
@@ -325,7 +329,9 @@ async def list_audit(cursor: Optional[str] = None, limit: int = Query(50, ge=1, 
     rows = (await db.execute(q.order_by(AuditEvent.occurred_at.desc(), AuditEvent.id.desc()).limit(limit + 1))).scalars().all()
     nc = _encode_cursor(rows[limit - 1].occurred_at, rows[limit - 1].id) if len(rows) > limit else None
     items = [AuditOut(id=r.id, action=r.action, actor_kind=r.actor_kind, target_type=r.target_type,
-                      target_id=r.target_id, correlation_id=r.correlation_id, occurred_at=r.occurred_at)
+                      target_id=r.target_id, correlation_id=r.correlation_id, occurred_at=r.occurred_at,
+                      metadata={k: v for k, v in (r.event_metadata or {}).items() if k in AUDIT_SAFE_KEYS
+                                and isinstance(v, (str, int, bool))})
              for r in rows[:limit]]
     return AuditPage(items=items, next_cursor=nc)
 

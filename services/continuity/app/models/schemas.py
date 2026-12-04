@@ -205,6 +205,8 @@ class AuditOut(BaseModel):
     target_id: Optional[str]
     correlation_id: uuid.UUID
     occurred_at: datetime
+    # Additive (ADR-0002 style): only enumerated, non-personal keys, used for readable labels.
+    metadata: dict = {}
 
 
 class AuditPage(BaseModel):

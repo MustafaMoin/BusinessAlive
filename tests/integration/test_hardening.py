@@ -101,3 +101,17 @@ async def test_sandbox_burst_is_capped(client_factory, monkeypatch):
     r = await c.post(f"{base}/demo/burst", json={"count": 10}, headers=H)
     assert r.status_code == 429 and r.json()["error"]["code"] == "SANDBOX_FULL"
     ratelimit.reset()
+
+
+async def test_audit_api_exposes_only_enumerated_metadata(client_factory, make_tenant):
+    t = await make_tenant()
+    owner = client_factory()
+    csrf = await login(owner, t.emails["owner"])
+    base = f"/api/v1/workspaces/{t.workspace_id}"
+    H = {"X-CSRF-Token": csrf}
+    assert (await owner.post(f"{base}/demo/fault", json={"mode": "conflict_next"}, headers=H)).status_code == 200
+    assert (await owner.patch(f"{base}/settings", json={"alert_email": "secret-owner@example.com"}, headers=H)).status_code == 200
+    items = (await owner.get(f"{base}/audit")).json()["items"]
+    fault = next(i for i in items if i["action"] == "demo.fault_set")
+    assert fault["metadata"] == {"mode": "conflict_next"}
+    assert "secret-owner@example.com" not in str(items)

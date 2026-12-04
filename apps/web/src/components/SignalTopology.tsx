@@ -42,7 +42,7 @@ export default function SignalTopology({ health, pending, lastProbeAt, enabled =
       <svg viewBox="0 0 640 320" role="img" aria-labelledby="topo-title topo-desc" className="topology-svg">
         <title id="topo-title">Continuity topology</title>
         <desc id="topo-desc">{desc}</desc>
-        {['Booking form', 'Website widget', 'Direct link'].map((label, i) => {
+        {['Booking form', 'Widget', 'Direct link'].map((label, i) => {
           const y = 40 + i * 100
           return (
             <g key={label}>
@@ -60,9 +60,8 @@ export default function SignalTopology({ health, pending, lastProbeAt, enabled =
 
         <path d="M291 150 H340 V64 H400" className="edge live" />
         <rect x="400" y="36" width="140" height="56" rx="3" className="node accent" />
-        <text x="414" y="56" className="node-kicker">01 / SAVED FIRST</text>
+        <text x="414" y="56" className="node-kicker">01 / SAVED FIRST{live ? ` · ${pending ?? 0} WAITING` : ''}</text>
         <text x="414" y="78" className="node-text">Saved requests</text>
-        {live && <text x="530" y="78" textAnchor="end" className="node-kicker">{pending ?? 0} waiting</text>}
 
         <path d="M470 92 V128" className={`edge ${relayOk ? 'live' : 'paused'}`} />
         <rect x="400" y="128" width="140" height="44" rx="3" className="node" />
@@ -71,7 +70,7 @@ export default function SignalTopology({ health, pending, lastProbeAt, enabled =
         <path d="M470 172 V208" className={`edge ${relayOk ? 'live' : primaryDown ? 'down' : 'paused'}`} />
         <rect x="400" y="208" width="140" height="60" rx="3" className={`node ${primaryDown ? 'danger' : ''}`} />
         <text x="414" y="228" className="node-kicker">02 / DESTINATION</text>
-        <text x="414" y="248" className="node-text">Your booking system</text>
+        <text x="414" y="248" className="node-text">Booking system</text>
         {live && <text x="414" y="262" className={`node-kicker ${primaryDown ? 'bad' : 'good'}`}>● {PRIMARY_LABEL[health]}</text>}
         <text x="10" y="314" className="layer">CUSTOMER LAYER</text>
         <text x="540" y="314" textAnchor="end" className="layer">BUSINESS LAYER</text>

@@ -24,7 +24,7 @@ export interface IntentDetail { record: IntentRow; attempts: Attempt[]; payload:
 export interface Page<T> { items: T[]; next_cursor: string | null }
 export interface Incident { id: string; integration_id: string; status: string; opened_at: string; recovery_cutoff: string | null; closed_at: string | null }
 export interface IncidentDetail { incident: Incident; metrics: Overview; events: { at: string; code: string; description: string }[] }
-export interface AuditRow { id: string; action: string; actor_kind: string; target_type: string; target_id: string | null; correlation_id: string; occurred_at: string }
+export interface AuditRow { id: string; action: string; actor_kind: string; target_type: string; target_id: string | null; correlation_id: string; occurred_at: string; metadata?: Record<string, unknown> }
 export interface DemoState { offline: boolean; primary_count: number | null; mode: string; records: IntentRow[]; worker_crash_armed: boolean }
 export type DemoMode = 'offline' | 'restore' | 'drop_next_response' | 'conflict_next' | 'slow_next' | 'worker_crash_next'
 export interface WorkspaceSettings {

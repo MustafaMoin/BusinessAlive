@@ -17,7 +17,17 @@ const AUDIT: Record<string, string> = {
   'workspace.settings_changed': 'Workspace settings changed',
 }
 
-export function describeAudit(action: string): string {
+const HEALTH: Record<string, string> = { ONLINE: 'Booking system back online', OFFLINE: 'Booking system went offline',
+  DEGRADED: 'Booking system became unsteady', RECOVERING: 'Booking system answering again; checking it is stable',
+  UNKNOWN: 'Booking system status unknown' }
+const MODES: Record<string, string> = { offline: 'Demo: booking system taken offline', restore: 'Demo: booking system restored',
+  drop_next_response: 'Demo: next reply will be lost', conflict_next: 'Demo: next request will be refused',
+  slow_next: 'Demo: next reply will be slow', worker_crash_next: 'Demo: next delivery will crash' }
+
+export function describeAudit(action: string, meta?: Record<string, unknown>): string {
+  if (action === 'integration.health_changed' && typeof meta?.to === 'string' && HEALTH[meta.to]) return HEALTH[meta.to]
+  if (action === 'demo.fault_set' && typeof meta?.mode === 'string' && MODES[meta.mode]) return MODES[meta.mode]
+  if (action === 'demo.burst' && typeof meta?.count === 'number') return `Demo: ${meta.count} sample customers sent`
   if (AUDIT[action]) return AUDIT[action]
   const s = action.replace(/[._]/g, ' ')
   return s.charAt(0).toUpperCase() + s.slice(1)

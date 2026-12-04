@@ -8,7 +8,7 @@ import SignalTopology from '../components/SignalTopology'
 
 const HEADLINE: Record<string, string> = {
   ONLINE: 'Everything in its place.',
-  DEGRADED: 'Primary is wobbling.',
+  DEGRADED: 'Your system is unsteady.',
   OFFLINE: 'Holding requests safely.',
   RECOVERING: 'Replaying the backlog.',
   UNKNOWN: 'Waiting for a healthy signal.',
@@ -33,7 +33,7 @@ export default function Overview() {
   const chronicle = useQuery({
     queryKey: ['chronicle', ws, canOperate],
     queryFn: async () => canOperate
-      ? (await api.getAudit(ws)).items.slice(0, 6).map((a) => ({ at: a.occurred_at, title: describeAudit(a.action), sub: a.actor_kind === 'user' ? 'By a team member' : 'Automatic' }))
+      ? (await api.getAudit(ws)).items.slice(0, 6).map((a) => ({ at: a.occurred_at, title: describeAudit(a.action, a.metadata), sub: a.actor_kind === 'user' ? 'By a team member' : 'Automatic' }))
       : (await api.getIncidents(ws)).items.slice(0, 6).map((i) => ({ at: i.opened_at, title: `Outage ${i.status === 'OPEN' ? 'in progress' : i.status === 'RECOVERING' ? 'recovering' : 'resolved'}`, sub: i.closed_at ? 'Resolved' : 'Open' })),
     enabled: !!ws,
     refetchInterval: 10000,
@@ -44,7 +44,7 @@ export default function Overview() {
   const rows = [
     { label: 'Requests accepted', hint: 'Saved by BusinessAlive', v: o?.accepted },
     { label: 'Awaiting delivery', hint: 'Pending, delivering or retry scheduled', v: o?.pending },
-    { label: 'Delivered', hint: o && o.accepted > 0 ? `Primary acknowledged · ${Math.round((o.delivered / o.accepted) * 100)}%` : 'Primary acknowledged', v: o?.delivered },
+    { label: 'Delivered', hint: o && o.accepted > 0 ? `Confirmed by your booking system · ${Math.round((o.delivered / o.accepted) * 100)}%` : 'Confirmed by your booking system', v: o?.delivered },
     { label: 'Needs review', hint: 'Waiting on an operator', v: o?.needs_review },
     { label: 'Reviewed', hint: 'Not counted as delivered', v: o?.reviewed },
   ]
@@ -60,7 +60,7 @@ export default function Overview() {
           <p className="lede">Observed state for {user?.workspace_name}, updates every 5 seconds.</p>
         </div>
         <div className="studio-readout">
-          <p className="mono">PRIMARY / {health}</p>
+          <p className="mono">BOOKING SYSTEM / {health}</p>
           <p className="mono">LAST CHECK / {o?.last_probe_at ? fmtTime(o.last_probe_at) : 'NONE'}</p>
           <label>
             <span className="sr-only">Metrics window</span>
@@ -133,7 +133,7 @@ export default function Overview() {
               {chronicle.data.map((e, i) => (
                 <li key={e.at + i}>
                   <time dateTime={e.at}>{fmtTime(e.at)}</time>
-                  <div><strong style={{ textTransform: 'capitalize' }}>{e.title}</strong><p className="text-sm">{e.sub}</p></div>
+                  <div><strong>{e.title}</strong><p className="text-sm">{e.sub}</p></div>
                 </li>
               ))}
             </ol>
