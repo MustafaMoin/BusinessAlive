@@ -1,0 +1,13 @@
+// Cloudflare Workers (static assets only): serves the built React app from apps/web/dist.
+// Build command in the Cloudflare dashboard: cd apps/web && npm ci && npm run build
+// Build variable: VITE_API_URL=https://api.businessalive.tech (read at build time by Vite).
+// The Python API, worker and databases are hosted elsewhere (see docs/DEPLOY.md).
+{
+  "name": "businessalive",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    // Client-side routes (/app/..., /verify/...) get index.html; real files (embed.js, _headers rules) still apply.
+    "not_found_handling": "single-page-application"
+  }
+}
