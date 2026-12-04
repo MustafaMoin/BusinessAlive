@@ -78,9 +78,18 @@ async def ensure_engine() -> None:
         if not ADAPTER_SECRET:
             raise RuntimeError("ADAPTER_SECRET must be set")
         url = _db_url(DATABASE_URL)
+        # Optional dedicated Postgres schema (e.g. when the demo primary shares a hosted instance); never "ba".
+        schema = os.getenv("PRIMARY_DB_SCHEMA", "")
+        if schema and not (schema.replace("_", "").isalnum() and schema.islower() and schema != "ba"):
+            raise RuntimeError("PRIMARY_DB_SCHEMA must be a lowercase identifier other than 'ba'")
         kwargs = {} if url.startswith("sqlite") else {"pool_pre_ping": True, "pool_recycle": 120,
                                                       "pool_size": int(os.getenv("DB_POOL_SIZE", "5"))}
+        if schema and not url.startswith("sqlite"):
+            kwargs["connect_args"] = {"server_settings": {"search_path": schema}}
         eng = create_async_engine(url, **kwargs)
+        if schema and not url.startswith("sqlite"):
+            async with eng.begin() as conn:
+                await conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
         async with eng.begin() as conn:
             await conn.run_sync(metadata.create_all)
         try:  # stores created before slow_next existed
