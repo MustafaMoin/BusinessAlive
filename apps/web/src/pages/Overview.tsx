@@ -1,3 +1,4 @@
+import { describeAudit } from '../lib/describe'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -32,8 +33,8 @@ export default function Overview() {
   const chronicle = useQuery({
     queryKey: ['chronicle', ws, canOperate],
     queryFn: async () => canOperate
-      ? (await api.getAudit(ws)).items.slice(0, 6).map((a) => ({ at: a.occurred_at, title: a.action.replace(/[._]/g, ' '), sub: `${a.actor_kind} · ${a.target_type}` }))
-      : (await api.getIncidents(ws)).items.slice(0, 6).map((i) => ({ at: i.opened_at, title: `Incident ${i.status.toLowerCase().replace(/_/g, ' ')}`, sub: i.id.slice(0, 8) })),
+      ? (await api.getAudit(ws)).items.slice(0, 6).map((a) => ({ at: a.occurred_at, title: describeAudit(a.action), sub: a.actor_kind === 'user' ? 'By a team member' : 'Automatic' }))
+      : (await api.getIncidents(ws)).items.slice(0, 6).map((i) => ({ at: i.opened_at, title: `Outage ${i.status === 'OPEN' ? 'in progress' : i.status === 'RECOVERING' ? 'recovering' : 'resolved'}`, sub: i.closed_at ? 'Resolved' : 'Open' })),
     enabled: !!ws,
     refetchInterval: 10000,
   })
@@ -41,7 +42,7 @@ export default function Overview() {
   const o = overview.data
   const health = o?.health ?? integration.data?.health ?? 'UNKNOWN'
   const rows = [
-    { label: 'Requests accepted', hint: 'Committed in the continuity store', v: o?.accepted },
+    { label: 'Requests accepted', hint: 'Saved by BusinessAlive', v: o?.accepted },
     { label: 'Awaiting delivery', hint: 'Pending, delivering or retry scheduled', v: o?.pending },
     { label: 'Delivered', hint: o && o.accepted > 0 ? `Primary acknowledged · ${Math.round((o.delivered / o.accepted) * 100)}%` : 'Primary acknowledged', v: o?.delivered },
     { label: 'Needs review', hint: 'Waiting on an operator', v: o?.needs_review },
@@ -52,11 +53,11 @@ export default function Overview() {
     <div className="studio">
       <div className="studio-head">
         <div>
-          <p className="eyebrow">01 — Continuity studio</p>
+          <p className="eyebrow">Overview</p>
           <h1 className="editorial-title" style={{ fontSize: 'clamp(40px, 6vw, 76px)', margin: '16px 0 18px' }}>
             Business, <em>uninterrupted.</em>
           </h1>
-          <p className="lede">Observed state for {user?.workspace_name}, refreshed every 5 seconds from the API.</p>
+          <p className="lede">Observed state for {user?.workspace_name}, updates every 5 seconds.</p>
         </div>
         <div className="studio-readout">
           <p className="mono">PRIMARY / {health}</p>
@@ -98,14 +99,14 @@ export default function Overview() {
           </dl>
           <p className="eyebrow" style={{ marginTop: 20 }}>Operational note</p>
           <p className="text-sm" style={{ marginTop: 6 }}>
-            Record first. Deliver second. Accepted always equals delivered + awaiting + needs review + reviewed for the same window.
+            Every saved request is either delivered, waiting, or with you for review.
           </p>
         </section>
       </div>
 
       <div className="studio-lists">
         <section aria-labelledby="manifest-title">
-          <div className="ruled-head"><h2 id="manifest-title">Request manifest</h2><Link to="/app/requests" className="eyebrow">Open ledger</Link></div>
+          <div className="ruled-head"><h2 id="manifest-title">Requests</h2><Link to="/app/requests" className="eyebrow">All requests</Link></div>
           {intents.isError ? <p role="alert">Could not load requests.</p> : !intents.data?.items.length ? (
             <p style={{ padding: '16px 0' }}>No requests in the last 7 days. Try the public form at <Link to={`/b/${user?.workspace_slug}`}>/b/{user?.workspace_slug}</Link>.</p>
           ) : (
@@ -124,7 +125,7 @@ export default function Overview() {
           )}
         </section>
         <section aria-labelledby="chron-title">
-          <div className="ruled-head"><h2 id="chron-title">System chronicle</h2><span className="eyebrow">{canOperate ? 'Audit log' : 'Incidents'}</span></div>
+          <div className="ruled-head"><h2 id="chron-title">Recent activity</h2><span className="eyebrow">{canOperate ? 'Audit log' : 'Incidents'}</span></div>
           {chronicle.isError ? <p role="alert">Could not load events.</p> : !chronicle.data?.length ? (
             <p style={{ padding: '16px 0' }}>No events recorded yet.</p>
           ) : (

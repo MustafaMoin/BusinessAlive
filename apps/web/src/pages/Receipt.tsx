@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useLocation, useSearchParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
@@ -34,29 +35,29 @@ export default function Receipt() {
       case 'PENDING':
         return {
           icon: Clock,
-          label: 'Request Received',
+          label: 'Saved',
           description: 'Your request has been saved and is waiting to be sent to the business.',
           badge: 'badge-warning'
         }
       case 'DELIVERING':
         return {
           icon: RefreshCw,
-          label: 'Being Delivered',
-          description: 'Your request is currently being sent to the business system.',
+          label: 'Sending to the business',
+          description: 'Your request is being sent to the business now.',
           badge: 'badge-warning'
         }
       case 'RETRY_WAIT':
         return {
           icon: Clock,
-          label: 'Retry Pending',
-          description: 'We\'re retrying your request. Please check back shortly.',
+          label: 'Waiting for the business',
+          description: 'The business\'s system is not answering yet. Your request is safe and will be sent automatically.',
           badge: 'badge-warning'
         }
       case 'DELIVERED':
         return {
           icon: CheckCircle,
           label: 'Passed to the business',
-          description: 'The business system has your request. It is not a booking confirmation; they will reply separately.',
+          description: 'The business has your request. This is not a booking confirmation; they will contact you.',
           badge: 'badge-success'
         }
       case 'NEEDS_REVIEW':
@@ -77,7 +78,7 @@ export default function Receipt() {
         return {
           icon: Clock,
           label: status,
-          description: 'Current status: ' + status,
+          description: 'We cannot show the exact status right now. Your request is still saved.',
           badge: 'badge-neutral'
         }
     }
@@ -154,7 +155,7 @@ export default function Receipt() {
             {statusDisplay.label}
           </span>
           
-          <h1>Request Status</h1>
+          <h1>Your request</h1>
           <p className="status-description" role="status" aria-live="polite">{statusDisplay.description}</p>
           
           <ol className="status-timeline" aria-label="Progress">
@@ -176,7 +177,7 @@ export default function Receipt() {
               </div>
               <div className="detail-row">
                 <span>Received</span>
-                <span>{new Date(receipt.received_at).toLocaleString()}</span>
+                <span>{formatDateTime(receipt.received_at)}</span>
               </div>
             </div>
           )}

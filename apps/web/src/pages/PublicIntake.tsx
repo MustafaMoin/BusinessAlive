@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, ApiError, IntakeAck } from '../api/client'
 import { Shield, AlertTriangle, CheckCircle, Loader } from 'lucide-react'
-import { BrandMark } from '../components/Brand'
+import { Logotype } from '../components/Brand'
 
 const EMPTY = { name: '', email: '', service: '', preferred_date: '', note: '', consent: false }
 
@@ -14,12 +14,11 @@ function Shell({ name, children }: { name?: string; children: React.ReactNode })
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="intake-header">
         <div className="intake-brand">
-          <BrandMark size={32} />
-          <span>{name ?? 'Request form'}</span>
+            <span>{name ?? 'Request form'}</span>
         </div>
       </header>
       <main id="main" className="intake-main">{children}</main>
-      <footer className="intake-footer">Requests are saved by BusinessAlive for this business.</footer>
+      <footer className="intake-footer"><span>Requests are saved by</span> <Logotype size={13} /></footer>
       <style>{STYLES}</style>
     </div>
   )
@@ -146,7 +145,7 @@ export default function PublicIntake() {
             {submitted.message} This is not a booking confirmation; the business will reply separately.
           </p>
           <div className="receipt-info">
-            <div className="receipt-row"><span>Reference</span><code>{submitted.reference.slice(0, 8)}</code></div>
+            <div className="receipt-row"><span>Your reference (quote it if you contact the business)</span><code>{submitted.reference.slice(0, 8)}</code></div>
           </div>
           <Link to={`/receipt#${encodeURIComponent(submitted.receipt_token)}`} className="btn btn-primary"
                 style={{ marginTop: 24, width: '100%' }}>
@@ -166,12 +165,12 @@ export default function PublicIntake() {
   return (
     <Shell name={business.name}>
       <div className="intake-card">
-        <div className="intake-banner">
+        <div className={`intake-banner${primaryDown ? ' down' : ''}`}>
           <Shield size={20} aria-hidden="true" />
           <span>
             {primaryDown
               ? "The business's own system is unavailable right now. Your request will be saved here and passed on when it is back."
-              : 'Your request is saved first, then passed to the business.'}{' '}
+              : `We'll save your request and pass it to ${business.name}.`}{' '}
             Submitting does not confirm a booking.
           </span>
         </div>
@@ -180,7 +179,7 @@ export default function PublicIntake() {
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
-            <label className="label" htmlFor="name">Full Name *</label>
+            <label className="label" htmlFor="name">Full name *</label>
             <input {...field('name')} type="text" autoComplete="name" required
                    className={`input ${errors.name ? 'input-error' : ''}`} value={formData.name}
                    onChange={(e) => setFormData({ ...formData, name: e.target.value })} maxLength={100} />
@@ -206,7 +205,7 @@ export default function PublicIntake() {
           </div>
 
           <div className="form-group">
-            <label className="label" htmlFor="preferred_date">Preferred Date *</label>
+            <label className="label" htmlFor="preferred_date">Preferred date *</label>
             <input {...field('preferred_date')} type="date" min={today} required
                    className={`input ${errors.preferred_date ? 'input-error' : ''}`} value={formData.preferred_date}
                    onChange={(e) => setFormData({ ...formData, preferred_date: e.target.value })} />
@@ -224,7 +223,7 @@ export default function PublicIntake() {
             <label className="checkbox-label" htmlFor="consent">
               <input {...field('consent')} type="checkbox" checked={formData.consent}
                      onChange={(e) => setFormData({ ...formData, consent: e.target.checked })} />
-              <span>I consent to the processing of my data for this request. *</span>
+              <span>{business.name} and BusinessAlive may use these details to handle this request. *</span>
             </label>
             {err('consent')}
           </div>
@@ -245,7 +244,7 @@ export default function PublicIntake() {
           )}
 
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitMutation.isPending}>
-            {submitMutation.isPending ? <><Loader size={18} className="spinning" aria-hidden="true" /> Saving…</> : 'Submit Request'}
+            {submitMutation.isPending ? <><Loader size={18} className="spinning" aria-hidden="true" /> Saving…</> : 'Send request'}
           </button>
         </form>
       </div>
@@ -261,7 +260,8 @@ const STYLES = `
   .intake-card { background: var(--color-panel); border: 1px solid var(--color-border); border-radius: 8px;
     padding: 36px; width: 100%; max-width: 480px; }
   .intake-banner { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 6px;
-    background: rgba(135, 83, 9, 0.1); margin-bottom: 24px; font-size: 14px; color: var(--color-warning); }
+    background: var(--color-inspector); margin-bottom: 24px; font-size: 14px; color: var(--color-ink); }
+  .intake-banner.down { background: rgba(135, 83, 9, 0.1); color: var(--color-warning); }
   .intake-banner svg { flex-shrink: 0; margin-top: 2px; }
   .intake-card h1 { font-size: 26px; margin-bottom: 24px; }
   .checkbox-label { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; min-height: 44px; }
@@ -275,7 +275,8 @@ const STYLES = `
   .receipt-row { display: flex; justify-content: space-between; font-size: 14px; }
   .receipt-row code { font-family: var(--font-mono); }
   .submit-note { text-align: center; font-size: 12px; color: var(--color-muted); margin: 16px auto 0; }
-  .intake-footer { padding: 16px 24px; font-size: 12px; color: var(--color-muted); text-align: center; }
+  .intake-footer { padding: 16px 24px; font-size: 13px; color: var(--color-ink); text-align: center;
+    display: flex; gap: 6px; justify-content: center; align-items: baseline; }
   @media (max-width: 480px) {
     .intake-header { padding: 12px 16px; }
     .intake-brand { font-size: 17px; }

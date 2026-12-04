@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -18,7 +19,7 @@ const POLICY = [
   ['Mark offline', 'After 3 failed checks in a row'],
   ['Start recovery', 'After 3 successful checks in a row'],
   ['Delivery retries', '2, 4, 8, 16, 32 s, then every 60 s (with jitter), up to 8 attempts'],
-  ['Delivery lease', '30 s; an 8 s timeout per call; at most 4 in flight per integration'],
+  ['Delivery attempt', 'Waits up to 8 s for your system to answer'],
   ['Receipt validity', '30 days'],
 ]
 const NOTE_PILL: Record<string, string> = { sent: 'pill-good', pending: 'pill-warn', failed: 'pill-bad', skipped: 'pill-quiet' }
@@ -72,8 +73,8 @@ export default function Settings() {
           <dl className="kv">
             <div><dt>Name</dt><dd>{user?.workspace_name}</dd></div>
             <div><dt>Public form</dt><dd><code>/b/{user?.workspace_slug}</code></dd></div>
-            <div><dt>Type</dt><dd>{s?.sandbox ? 'Private sandbox (synthetic, expires)' : user?.demo ? 'Demo (synthetic data, fault controls)' : 'Standard'}</dd></div>
-            {s?.expires_at && <div><dt>Expires</dt><dd>{new Date(s.expires_at).toLocaleString()}</dd></div>}
+            <div><dt>Type</dt><dd>{s?.sandbox ? 'Private sandbox (sample data, expires)' : user?.demo ? 'Demo (sample data, outage controls)' : 'Standard'}</dd></div>
+            {s?.expires_at && <div><dt>Expires</dt><dd>{formatDateTime(s.expires_at)}</dd></div>}
           </dl>
         </section>
 
@@ -82,7 +83,7 @@ export default function Settings() {
           <dl className="kv">
             <div><dt>Signed in as</dt><dd>{user?.sandbox ? 'Sandbox owner' : user?.email}</dd></div>
             <div><dt>Role</dt><dd style={{ textTransform: 'capitalize' }}>{user?.role}</dd></div>
-            <div><dt>Session</dt><dd>HttpOnly cookie, up to 8 hours</dd></div>
+            <div><dt>Session</dt><dd>Signs out after 8 hours</dd></div>
           </dl>
           <h3 className="eyebrow" style={{ margin: '20px 0 8px' }}>What your role can do</h3>
           <ul className="perm-list">{(PERMISSIONS[user?.role ?? 'viewer'] ?? []).map((p) => <li key={p}>{p}</li>)}</ul>
@@ -139,7 +140,7 @@ export default function Settings() {
               <ul className="ruled-list">
                 {notes.data.map((n) => (
                   <li key={n.id} style={{ gridTemplateColumns: '120px 1fr' }}>
-                    <time dateTime={n.created_at}>{new Date(n.created_at).toLocaleString()}</time>
+                    <time dateTime={n.created_at}>{formatDateTime(n.created_at)}</time>
                     <div>
                       <span className={`pill ${NOTE_PILL[n.status] ?? 'pill-quiet'}`}>{n.status}</span>{' '}
                       <strong>{n.subject.replace('[BusinessAlive] ', '')}</strong>

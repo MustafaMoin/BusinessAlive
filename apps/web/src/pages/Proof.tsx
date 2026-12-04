@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
@@ -44,7 +45,7 @@ export default function Proof() {
     <div>
       <header className="ph">
         <div>
-          <p className="eyebrow">Continuity Proof Engine</p>
+          <p className="eyebrow">Proof reports</p>
           <h1>Signed, <em>verifiable</em> evidence.</h1>
           <p className="lede">Measured from your own records, sealed in a tamper-evident audit chain, and signed. Change one number and it no longer verifies.</p>
         </div>
@@ -55,7 +56,7 @@ export default function Proof() {
                     onChange={(e) => setScope(e.target.value)}>
               {incidents.data?.items.slice(0, 10).map((i) => (
                 <option key={i.id} value={`incident:${i.id}`}>
-                  Incident {new Date(i.opened_at).toLocaleString()} · {i.status.toLowerCase().replace(/_/g, ' ')}
+                  Incident {formatDateTime(i.opened_at)} · {i.status.toLowerCase().replace(/_/g, ' ')}
                 </option>
               ))}
               <option value="window:1h">Last hour</option>
@@ -84,7 +85,7 @@ export default function Proof() {
                           onClick={() => setParams({ report: p.id })}>
                     <span className={`pill ${VERDICT_PILL[p.verdict] ?? 'pill-quiet'}`}>{p.verdict.replace('_', ' ')}</span>
                     <span>{p.scope_type === 'incident' ? 'Incident' : 'Window'} · {p.accepted} requests</span>
-                    <time className="kicker" dateTime={p.created_at}>{new Date(p.created_at).toLocaleString()}</time>
+                    <time className="kicker" dateTime={p.created_at}>{formatDateTime(p.created_at)}</time>
                   </button>
                 </li>
               ))}
@@ -93,7 +94,7 @@ export default function Proof() {
           {chain.data && (
             <div className={`chain-box ${chain.data.intact ? 'ok' : 'bad'}`} role="status">
               <strong>Audit chain {chain.data.intact ? 'intact' : 'BROKEN'}</strong>
-              <span className="text-sm">{chain.data.events} sealed events · head #{chain.data.head_seq}</span>
+              <span className="text-sm">Audit log intact ({chain.data.events} entries)</span>
             </div>
           )}
         </aside>
@@ -103,7 +104,7 @@ export default function Proof() {
               This report could not be loaded: {(report.error as Error).message}
             </div>
           ) : (
-            <div className="panel-sage"><p>Select or generate a report.</p></div>
+            <div className="panel-sage"><p>Pick a resolved outage above and press <strong>Generate signed report</strong>. You get a link anyone can check.</p></div>
           )}
         </section>
       </div>

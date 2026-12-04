@@ -37,7 +37,7 @@
       s.src = '/embed.js';
       s.async = true;
       s.setAttribute('data-slug', q.get('slug') || 'northline');
-      s.setAttribute('data-api', q.get('api') || 'http://localhost:8080');
+      s.setAttribute('data-api', q.get('api') || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8080' : 'https://api.businessalive.tech'));
       s.setAttribute('data-intake', location.origin);
       s.setAttribute('data-target', '#booking-widget');
       s.setAttribute('data-interval', '15');

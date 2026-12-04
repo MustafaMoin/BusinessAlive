@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -103,7 +104,7 @@ export default function IncidentDetail() {
         <div>
           <p className="eyebrow">Outage time machine</p>
           <h1>Replay the <em>outage.</em></h1>
-          {inc && <p className="lede">Opened {new Date(inc.opened_at).toLocaleString()} · <span className={`pill ${STATUS_PILL[inc.status] ?? 'pill-quiet'}`}>{inc.status.replace(/_/g, ' ').toLowerCase()}</span></p>}
+          {inc && <p className="lede">Opened {formatDateTime(inc.opened_at)} · <span className={`pill ${STATUS_PILL[inc.status] ?? 'pill-quiet'}`}>{inc.status.replace(/_/g, ' ').toLowerCase()}</span></p>}
         </div>
         {canOperate && (
           <div className="ph-actions">

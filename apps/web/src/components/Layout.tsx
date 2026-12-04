@@ -40,13 +40,13 @@ export default function Layout() {
   }, [user?.sandbox, user?.expires_at])
 
   const navItems = [
-    { to: '/app/overview', label: 'Continuity studio', show: true },
-    { to: '/app/requests', label: 'Request ledger', show: true },
+    { to: '/app/overview', label: 'Overview', show: true },
+    { to: '/app/requests', label: 'Requests', show: true },
     { to: '/app/incidents', label: 'Incidents', show: true },
     { to: '/app/proof', label: 'Proof', show: true },
     { to: '/app/demo', label: 'Recovery lab', show: !!user?.demo && canOperate },
     { to: '/app/integrations', label: 'Integrations', show: true },
-    { to: '/app/audit', label: 'Audit trail', show: canOperate },
+    { to: '/app/audit', label: 'Audit log', show: canOperate },
     { to: '/app/settings', label: 'Settings', show: true },
   ].filter((i) => i.show)
 
@@ -95,12 +95,12 @@ export default function Layout() {
       <main className="main" id="main" tabIndex={-1}>
         {user?.sandbox && user.expires_at ? (
           <div className="sandbox-strip" role="note">
-            <span><strong>YOUR PRIVATE SANDBOX</strong> · synthetic data · real backend · {timeLeft(user.expires_at)}</span>
+            <span><strong>YOUR PRIVATE SANDBOX</strong> · sample data · real system · {timeLeft(user.expires_at)}</span>
             <Link to="/app/demo">Open the guided Recovery Lab →</Link>
           </div>
         ) : user?.demo ? (
           <div className="demo-strip" role="note">
-            <strong>DEMO WORKSPACE</strong> · Synthetic data · Live backend
+            <strong>DEMO WORKSPACE</strong> · Sample data · real system
           </div>
         ) : null}
         <div className="container main-content">

@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useState } from 'react'
 import type { ProofOut, ProofVerify } from '../api/client'
 
@@ -7,7 +8,7 @@ const fmtDur = (s: unknown) => {
   const m = Math.floor(s / 60)
   return `${m}m ${Math.round(s % 60)}s`
 }
-const fmtTime = (iso: unknown) => (typeof iso === 'string' ? new Date(iso).toLocaleString() : '—')
+const fmtTime = (iso: unknown) => (typeof iso === 'string' ? formatDateTime(iso) : '—')
 const money = (cents: number | null, cur: string) =>
   cents === null ? '—' : new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(cents / 100)
 
@@ -38,7 +39,7 @@ export default function ProofView({ proof, verification, untrusted = false }:
   const stats: [string, string | number][] = [
     ['Requests saved', r.requests.accepted],
     ['Delivered to primary', r.requests.delivered],
-    ['Lost (unaccounted)', r.requests.unaccounted],
+    ['Missing', r.requests.unaccounted],
     ['Duplicate records', dup ?? '—'],
     ['Reviewed, not delivered', r.requests.reviewed_not_delivered],
     ['Still waiting', r.requests.still_pending + r.requests.needs_review],
@@ -108,7 +109,7 @@ export default function ProofView({ proof, verification, untrusted = false }:
           </ul>
           {r.primary.verified_by === 'not_available' && (
             <p className="text-sm" style={{ marginTop: 12 }}>
-              This primary adapter cannot be queried by request ID, so primary-side checks are marked not verifiable rather than assumed.
+              This booking system cannot be looked up request by request, so those checks are marked not verifiable instead of assumed.
             </p>
           )}
         </section>
@@ -129,12 +130,17 @@ export default function ProofView({ proof, verification, untrusted = false }:
       <section className="panel-sage" style={{ marginTop: 24 }} aria-labelledby={`seal-${r.report_id}`}>
         <h3 id={`seal-${r.report_id}`} className="proof-h">Seal</h3>
         <dl className="kv">
-          <div><dt>Audit chain</dt><dd>{r.audit_chain.events} events · {r.audit_chain.intact ? 'intact' : 'BROKEN'}</dd></div>
-          <div><dt>Chain head</dt><dd className="mono hash">{r.audit_chain.head_hash}</dd></div>
-          <div><dt>Signature</dt><dd>{r.signing.algorithm} · key {r.signing.key_id}</dd></div>
-          <div><dt>Signature value</dt><dd className="mono hash">{proof.signature}</dd></div>
-          <div><dt>Report ID</dt><dd className="mono hash">{r.report_id}</dd></div>
+          <div><dt>Audit log</dt><dd>{r.audit_chain.events} entries · {r.audit_chain.intact ? 'intact' : 'BROKEN'}</dd></div>
+          <div><dt>Signed by</dt><dd>BusinessAlive · key {r.signing.key_id}</dd></div>
         </dl>
+        <details className="tech-details">
+          <summary>Technical details</summary>
+          <dl className="kv">
+            <div><dt>Chain head</dt><dd className="mono hash">{r.audit_chain.head_hash}</dd></div>
+            <div><dt>Signature value</dt><dd className="mono hash">{proof.signature}</dd></div>
+            <div><dt>Report ID</dt><dd className="mono hash">{r.report_id}</dd></div>
+          </dl>
+        </details>
         <div className="ph-actions no-print" style={{ marginTop: 16 }}>
           <button className="btn btn-ink" onClick={download}>Download signed JSON</button>
           <button className="btn btn-outline" onClick={() => window.print()}>Print or save as PDF</button>

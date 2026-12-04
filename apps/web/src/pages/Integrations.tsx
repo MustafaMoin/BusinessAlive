@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
@@ -102,7 +103,7 @@ export default function Integrations() {
             <div className="stat">
               <dt className="stat-label">Last health check</dt>
               <dd className="stat-value">
-                {integration.last_probe_at ? new Date(integration.last_probe_at).toLocaleString() : 'None yet'}
+                {integration.last_probe_at ? formatDateTime(integration.last_probe_at) : 'None yet'}
               </dd>
             </div>
             <div className="stat">

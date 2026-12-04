@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -75,22 +76,22 @@ export default function Incidents() {
               <li key={inc.id} className="incident-card card">
                 <div className="incident-header">
                   <span className={`badge ${s.cls}`}><s.icon size={14} aria-hidden="true" /> {s.label}</span>
-                  <span className="mono text-sm" style={{ color: 'var(--color-muted)' }}>{inc.id.slice(0, 8)}</span>
+                  
                 </div>
                 <dl className="incident-timeline">
-                  <div className="timeline-row"><dt>Opened</dt><dd>{new Date(inc.opened_at).toLocaleString()}</dd></div>
-                  {inc.recovery_cutoff && <div className="timeline-row"><dt>Recovery cutoff</dt><dd>{new Date(inc.recovery_cutoff).toLocaleString()}</dd></div>}
-                  {inc.closed_at && <div className="timeline-row"><dt>Closed</dt><dd>{new Date(inc.closed_at).toLocaleString()}</dd></div>}
+                  <div className="timeline-row"><dt>Opened</dt><dd>{formatDateTime(inc.opened_at)}</dd></div>
+                  {inc.recovery_cutoff && <div className="timeline-row"><dt>Back online</dt><dd>{formatDateTime(inc.recovery_cutoff)}</dd></div>}
+                  {inc.closed_at && <div className="timeline-row"><dt>Closed</dt><dd>{formatDateTime(inc.closed_at)}</dd></div>}
                 </dl>
                 <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
                   <Link className="btn btn-ink" to={`/app/incidents/${inc.id}`}>Replay outage</Link>
-                  <button className="btn btn-outline" onClick={() => setSelected(inc.id)}>Quick summary</button>
+                  <button className="btn btn-ghost" onClick={() => setSelected(inc.id)}>Summary</button>
                   {canOperate && (
                     <>
                       <button className="btn btn-ghost" onClick={() => download(inc)}>
-                        <Download size={16} aria-hidden="true" /> Export JSON
+                        <Download size={16} aria-hidden="true" /> Download JSON
                       </button>
-                      <a className="btn btn-ghost" href={`${API_BASE}/api/v1/workspaces/${user!.workspace_id}/incidents/${inc.id}/export?format=csv`}>Export CSV</a>
+                      <a className="btn btn-ghost" href={`${API_BASE}/api/v1/workspaces/${user!.workspace_id}/incidents/${inc.id}/export?format=csv`}><Download size={16} aria-hidden="true" /> Download CSV</a>
                     </>
                   )}
                 </div>

@@ -1083,3 +1083,8 @@ body { font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility
 .inbox-meta { margin: 0; font-size: 13px; color: var(--color-muted); }
 .inbox-action { align-self: flex-start; min-height: var(--touch-target); overflow-wrap: anywhere; }
 @media (max-width: 480px) { .inbox-list { grid-template-columns: 1fr; } .inbox-action { align-self: stretch; justify-content: center; } }
+
+/* Verify/proof: hashes are collapsed for non-technical readers; printing always shows them. */
+.tech-details { margin-top: 12px; }
+.tech-details summary { cursor: pointer; min-height: var(--touch-target); display: inline-flex; align-items: center; font-weight: 600; }
+@media print { .tech-details:not([open]) > *:not(summary) { display: block; } }

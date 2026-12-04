@@ -9,6 +9,9 @@ const DEMO = [
   { role: 'Viewer', email: 'viewer@demo.businessalive.io', note: 'Read-only; customer details hidden' },
 ]
 
+// The local default password is only shown on a developer machine; public demos use their own.
+const LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -43,19 +46,20 @@ export default function Login() {
       <PublicHeader />
       <main id="main" className="login-main">
         <section className="login-copy">
-          <p className="eyebrow">Continuity studio</p>
+          <p className="eyebrow">BusinessAlive</p>
           <h1 className="editorial-title" style={{ fontSize: 'clamp(40px, 6vw, 72px)' }}>
             Sign in to <em>watch it hold.</em>
           </h1>
           <p className="lede" style={{ marginTop: 24 }}>
-            Your session is an HttpOnly cookie. Nothing about your login is kept in browser storage.
+            Your sign-in is kept in a secure cookie, never in browser storage.
           </p>
           <div className="demo-accounts">
-            <h2 className="eyebrow" style={{ color: 'var(--color-signal)' }}>Synthetic demo accounts · password demo123</h2>
+            <h2 className="eyebrow" style={{ color: 'var(--color-signal)' }}>Demo accounts{LOCAL ? ' · password demo123' : ''}</h2>
+            {!LOCAL && <p className="text-sm" style={{ margin: '4px 0 8px' }}>Ask the team for the demo password, or use <Link to="/">Break it yourself</Link> on the home page for a private sandbox with no sign-in.</p>}
             <ul>
               {DEMO.map((d) => (
                 <li key={d.role}>
-                  <button type="button" className="demo-fill" onClick={() => { setEmail(d.email); setPassword('demo123') }}>
+                  <button type="button" className="demo-fill" onClick={() => { setEmail(d.email); if (LOCAL) setPassword('demo123') }}>
                     <strong>{d.role}</strong> <code>{d.email}</code>
                   </button>
                   <span>{d.note}</span>

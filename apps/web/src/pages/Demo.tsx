@@ -5,12 +5,12 @@ import { useAuth } from '../hooks/useAuth'
 import { api, type DemoMode } from '../api/client'
 
 const SCENARIOS: { mode: DemoMode | 'burst'; title: string; body: string; proves: string }[] = [
-  { mode: 'offline', title: 'Take the primary offline', body: 'Health checks and deliveries get 503 until you restore it.', proves: 'Intake keeps saving; nothing is sent to a dead system.' },
-  { mode: 'burst', title: 'Send 10 customers', body: 'Ten synthetic bookings through the real public intake path.', proves: 'Every request is committed and gets a receipt.' },
+  { mode: 'offline', title: 'Take your system offline', body: 'Health checks and deliveries fail until you restore it.', proves: 'Intake keeps saving; nothing is sent to a dead system.' },
+  { mode: 'burst', title: 'Send 10 customers', body: 'Ten sample customers fill in the real booking form.', proves: 'Every request is committed and gets a receipt.' },
   { mode: 'drop_next_response', title: 'Lose the next reply', body: 'The primary saves the next request, then its answer is lost.', proves: 'The retry uses the same ID: one record, not two.' },
-  { mode: 'slow_next', title: 'Make the primary slow', body: 'The next answer arrives after the worker’s 8 s timeout.', proves: 'Timeouts are retried safely; the record still exists once.' },
-  { mode: 'worker_crash_next', title: 'Crash the worker', body: 'The worker dies right after claiming its next delivery.', proves: 'The 30 s lease expires and another attempt finishes the job.' },
-  { mode: 'conflict_next', title: 'Business rejects one', body: 'The primary answers 409 to the next request.', proves: 'It is held for a person to review, original intact.' },
+  { mode: 'slow_next', title: 'Make your system slow', body: 'The next answer takes too long to arrive.', proves: 'Timeouts are retried safely; the record still exists once.' },
+  { mode: 'worker_crash_next', title: 'Crash the worker', body: 'The worker dies right after claiming its next delivery.', proves: 'Another attempt finishes the job, and nothing is sent twice.' },
+  { mode: 'conflict_next', title: 'Business rejects one', body: 'Your system refuses the next request.', proves: 'It is held for a person to review, original intact.' },
 ]
 
 export default function Demo() {
@@ -53,7 +53,7 @@ export default function Demo() {
   const proofDone = !!(closed && proofs.data?.some((p) => p.scope_id === latest!.id))
   const steps = [
     { t: 'Primary is healthy', h: 'Three good health checks in a row: about 30 s when checks run every 10 s, about 3 min on the free hosted demo (one check a minute).', done: health === 'ONLINE' || !!latest },
-    { t: 'Take the primary offline', h: 'Use the first scenario below.', done: d?.mode === 'offline' || !!latest },
+    { t: 'Take your system offline', h: 'Use the first scenario below.', done: d?.mode === 'offline' || !!latest },
     { t: 'BusinessAlive detects the outage', h: 'Three failed checks in a row open an incident (about 3 min on the hosted demo).', done: !!latest },
     { t: 'Customers arrive while it is down', h: 'Send 10 customers, or use the public form yourself.', done: !!latest && ((o?.pending ?? 0) > 0 || !!closed) },
     { t: 'Restore the primary', h: '“Restore primary” clears every fault.', done: !!latest && d?.mode === 'normal' && (latest.status !== 'OPEN' || health !== 'OFFLINE') },
@@ -109,7 +109,7 @@ export default function Demo() {
               {proof.isPending ? 'Signing…' : 'Generate signed proof'}
             </button>
           )}
-          {latest && <p style={{ marginTop: 16 }}><Link to={`/app/incidents/${latest.id}`} style={{ color: 'var(--color-signal)' }}>Replay this incident in the time machine →</Link></p>}
+          {latest && <p style={{ marginTop: 16 }}><Link to={`/app/incidents/${latest.id}`} style={{ color: 'var(--color-signal)' }}>Replay this outage step by step →</Link></p>}
         </section>
 
         <section className="panel" aria-labelledby="live-title">
@@ -117,9 +117,9 @@ export default function Demo() {
           <dl className="stat-grid" aria-live="polite">
             {([
               ['Primary health', health.toLowerCase()],
-              ['Waiting in ledger', o?.pending ?? '—'],
+              ['Waiting', o?.pending ?? '—'],
               ['Delivered (24 h)', o?.delivered ?? '—'],
-              ['Records in primary', d?.primary_count ?? '—'],
+              ['Bookings in your system', d?.primary_count ?? '—'],
             ] as const).map(([k, v]) => (
               <div className="stat" key={k} style={{ display: 'flex', flexDirection: 'column-reverse' }}>
                 <dt className="stat-l">{k}</dt><dd className="stat-n" style={{ margin: 0 }}>{v}</dd>
@@ -127,7 +127,7 @@ export default function Demo() {
             ))}
           </dl>
           <p className="text-sm" style={{ marginTop: 12 }}>
-            Primary mode: <strong>{d?.mode === 'unreachable' ? 'process not reachable' : d?.mode?.replace(/_/g, ' ') ?? '…'}</strong>
+            Demo outage: <strong>{d?.mode === 'unreachable' ? 'system not reachable' : d?.mode === 'normal' ? 'none' : d?.mode?.replace(/_/g, ' ') ?? '…'}</strong>
             {d?.worker_crash_armed && <> · <strong>worker crash armed</strong></>}
             {o?.last_probe_at && <> · last check {new Date(o.last_probe_at).toLocaleTimeString()}</>}
           </p>
@@ -152,20 +152,20 @@ export default function Demo() {
       </section>
 
       <section aria-labelledby="ledger-title" style={{ marginTop: 40 }}>
-        <div className="ruled-head"><h2 id="ledger-title">Recent requests</h2><Link to="/app/requests">Open ledger</Link></div>
+        <div className="ruled-head"><h2 id="ledger-title">Recent requests</h2><Link to="/app/requests">All requests</Link></div>
         {!d?.records.length ? (
           <p style={{ padding: '16px 0' }}>No requests yet. Send customers above or use <a href={`/b/${user.workspace_slug}`}>the public form</a>.</p>
         ) : (
           <div className="table-container stack" tabIndex={0} role="region" aria-label="Recent requests table">
             <table>
-              <thead><tr><th>Reference</th><th>Status</th><th>Attempts</th><th>Primary ID</th><th>Received</th></tr></thead>
+              <thead><tr><th>Reference</th><th>Status</th><th>Attempts</th><th>Booking ref</th><th>Received</th></tr></thead>
               <tbody>
                 {d.records.slice(0, 8).map((r) => (
                   <tr key={r.id}>
                     <td data-label="Reference" className="mono">{r.id.slice(0, 8)}</td>
                     <td data-label="Status"><span className={`status-text status-${r.status}`}>{r.status.replace('_', ' ').toLowerCase()}</span></td>
                     <td data-label="Attempts">{r.attempts}</td>
-                    <td data-label="Primary ID" className="mono">{r.primary_id?.slice(0, 8) ?? '—'}</td>
+                    <td data-label="Booking ref" className="mono">{r.primary_id?.slice(0, 8) ?? '—'}</td>
                     <td data-label="Received">{new Date(r.created_at).toLocaleTimeString()}</td>
                   </tr>
                 ))}

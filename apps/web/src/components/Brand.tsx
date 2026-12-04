@@ -43,18 +43,16 @@ export function Wordmark({ to = '/', tone = 'light' }: { to?: string; tone?: 'li
 /** Header for public pages (landing, docs, login, verify). */
 export function PublicHeader() {
   const links = [
-    { to: '/', label: 'Landing', end: true },
     { to: '/docs', label: 'Documentation' },
     { to: '/verify', label: 'Verify a report' },
-    { to: '/login', label: 'Login' },
-    { to: '/app/overview', label: 'Continuity studio' },
+    { to: '/login', label: 'Sign in' },
   ]
   return (
     <header className="topbar">
       <Wordmark />
       <nav className="topnav" aria-label="Main">
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}>
+          <NavLink key={l.to} to={l.to} end={l.to === '/'} className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}>
             {l.label}
           </NavLink>
         ))}
@@ -68,7 +66,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <span className="site-footer-brand"><Logotype size={15} /> <span>/ built for continuity</span></span>
-      <span>P0 demo · synthetic data · not an SLA-backed service</span>
+      <span>Demo build · sample data · no uptime guarantee</span>
     </footer>
   )
 }

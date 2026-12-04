@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/describe'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -104,7 +105,7 @@ export default function Requests() {
     <>
       <header className="ph">
         <div>
-          <p className="eyebrow">Request ledger</p>
+          <p className="eyebrow">Requests</p>
           <h1>Every request, <em>accounted for.</em></h1>
           <p className="lede">Each customer request saved by BusinessAlive, its delivery state and every attempt.</p>
         </div>
@@ -158,7 +159,7 @@ export default function Requests() {
         </select>
         <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setFilter('reference', referenceDraft.trim()) }}>
           <label className="sr-only" htmlFor="ref-search">Search by full reference</label>
-          <input id="ref-search" className="input" style={{ width: 'min(280px, 55vw)' }} placeholder="Full reference (UUID)"
+          <input id="ref-search" className="input" style={{ width: 'min(280px, 55vw)' }} placeholder="Search by reference"
                  value={referenceDraft} onChange={(e) => setReferenceDraft(e.target.value)} />
           <button className="btn btn-outline" type="submit">Search</button>
           {reference && <button className="btn btn-ghost" type="button" onClick={() => { setReferenceDraft(''); setFilter('reference', '') }}>Clear</button>}
@@ -202,7 +203,7 @@ export default function Requests() {
                 <th>Status</th>
                 <th>Attempts</th>
                 <th>Created</th>
-                <th>Primary ID</th>
+                <th>Booking ref</th>
                 <th></th>
               </tr>
             </thead>
@@ -213,8 +214,8 @@ export default function Requests() {
                   <td data-label="Type" style={{ textTransform: 'capitalize' }}>{intent.kind}</td>
                   <td data-label="Status">{getStatusBadge(intent.status)}</td>
                   <td data-label="Attempts">{intent.attempts}</td>
-                  <td data-label="Received">{new Date(intent.created_at).toLocaleString()}</td>
-                  <td data-label="Primary ID" className="mono">{intent.primary_id?.slice(0, 8) ?? '—'}</td>
+                  <td data-label="Received">{formatDateTime(intent.created_at)}</td>
+                  <td data-label="Booking ref" className="mono">{intent.primary_id?.slice(0, 8) ?? '—'}</td>
                   <td data-label="Details">
                     <button className="btn btn-ghost" onClick={() => viewDetail(intent)}
                             aria-label={`View request ${intent.id.slice(0, 8)}`}>
@@ -235,7 +236,7 @@ export default function Requests() {
             className="btn btn-outline"
             onClick={() => setCursor('')}
           >
-            <ChevronLeft size={16} /> First
+            <ChevronLeft size={16} /> Newest
           </button>
           <button 
             className="btn btn-outline"
@@ -277,11 +278,11 @@ export default function Requests() {
               </div>
               <div className="detail-row">
                 <span className="detail-label">Received</span>
-                {new Date(selectedIntent.record.created_at).toLocaleString()}
+                {formatDateTime(selectedIntent.record.created_at)}
               </div>
               {selectedIntent.record.primary_id && (
                 <div className="detail-row">
-                  <span className="detail-label">Primary ID</span>
+                  <span className="detail-label">Booking system ref</span>
                   <span className="mono">{selectedIntent.record.primary_id}</span>
                 </div>
               )}
@@ -321,7 +322,7 @@ export default function Requests() {
                             {attempt.result}
                           </span>
                         </div>
-                        <div className="attempt-time">{new Date(attempt.started_at).toLocaleString()}</div>
+                        <div className="attempt-time">{formatDateTime(attempt.started_at)}</div>
                         {attempt.error_code && <div className="attempt-error">{attempt.error_code}</div>}
                       </li>
                     ))}

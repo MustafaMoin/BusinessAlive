@@ -53,7 +53,7 @@ export default function Verify() {
           <div>
             <p className="eyebrow">Independent verification</p>
             <h1>Is this report <em>genuine?</em></h1>
-            <p className="lede">Checks the Ed25519 signature, that the report is on record, and that its audit-chain head exists. Reports never contain customer details.</p>
+            <p className="lede">Checks that this report was signed by BusinessAlive and has not been changed. Reports never contain customer details.</p>
           </div>
         </header>
 

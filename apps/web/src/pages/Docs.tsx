@@ -84,7 +84,7 @@ export default function Docs() {
 
           <section id="adapter">
             <h2>Adapter contract</h2>
-            <p>Your primary system needs one idempotent endpoint and a health check. The URL is fixed in server configuration; P0 never probes arbitrary URLs.</p>
+            <p>Your primary system needs one idempotent endpoint and a health check. The address is fixed in server configuration; BusinessAlive only checks the address you configure.</p>
             <pre className="code-block" tabIndex={0} aria-label="Adapter request and responses">{ADAPTER}</pre>
             <p><code>GET /internal/v1/health</code> must answer <code>200 {'{"status":"ok"}'}</code>. Anything else (non-200, timeout over 3 s, bad body) counts as unhealthy.</p>
             <h3>Rules your adapter must follow</h3>
@@ -129,7 +129,7 @@ export default function Docs() {
               <li>Sign in as the demo owner or operator.</li>
               <li>Open the public form at <code>/b/northline</code> in another tab and submit a request.</li>
               <li>In Recovery Lab, take the primary offline. Within about 30 s health shows OFFLINE and an incident opens.</li>
-              <li>Submit more requests. They are saved and wait in the Request ledger.</li>
+              <li>Submit more requests. They are saved and wait in Requests.</li>
               <li>Restore the primary. After three good checks it replays the backlog and the incident closes.</li>
             </ol>
           </section>

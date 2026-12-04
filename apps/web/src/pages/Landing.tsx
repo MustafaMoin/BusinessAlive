@@ -6,25 +6,25 @@ import { PublicHeader, SiteFooter } from '../components/Brand'
 import SignalTopology from '../components/SignalTopology'
 
 const MECHANISMS = [
-  { n: '01', title: 'Capture first.', body: 'Independent intake stores each request before anything is sent to the primary system.' },
+  { n: '01', title: 'Capture first.', body: 'Each customer request is saved before anything is sent to your booking system.' },
   { n: '02', title: 'Recover safely.', body: 'Each request keeps one stable ID, so retries after an outage cannot create duplicates on compatible systems.' },
   { n: '03', title: 'Prove it.', body: 'Every outage ends with a signed report built from your own data that anyone can verify.' },
 ]
 
 const PROOF_CHECKS = [
-  'Every saved request is unchanged since intake (content hash recomputed)',
+  'No request was changed after it was saved',
   'Nothing left waiting: all requests delivered or explicitly reviewed',
-  'The primary holds at most one record per request ID',
-  'Every delivered request exists in the primary with the same content hash',
+  'No booking was created twice',
+  'Every delivered request matches what the customer sent',
   'The tamper-evident audit chain verifies end to end',
 ]
 
 const CHAOS = [
   ['Primary goes dark', 'Health checks fail three times; an incident opens; requests keep being saved.'],
   ['Reply lost after save', 'The primary stores the request but the answer never arrives. The retry must not duplicate it.'],
-  ['Primary too slow', 'The answer arrives after the 8 s timeout. Same ID on retry, still one record.'],
-  ['Worker dies mid-delivery', 'The lease expires, another attempt takes over, and the stale worker cannot overwrite it.'],
-  ['Business says no', 'A 409 sends the request to a person for review, with the original kept intact.'],
+  ['Primary too slow', 'The answer arrives too late. The retry still creates only one booking.'],
+  ['Worker dies mid-delivery', 'If delivery stops halfway, another attempt finishes it without sending twice.'],
+  ['Business says no', 'If your system refuses a request, it waits for you to review it, unchanged.'],
   ['Rush of customers', 'Ten bookings land during the outage and replay in order when the primary is back.'],
 ]
 
@@ -85,7 +85,7 @@ export default function Landing() {
         <section className="mechanisms" aria-label="How it works">
           {MECHANISMS.map((m) => (
             <article key={m.n} className="mechanism">
-              <p className="eyebrow">{m.n} / Mechanism</p>
+              <p className="eyebrow">{m.n}</p>
               <h2>{m.title}</h2>
               <p>{m.body}</p>
             </article>
@@ -94,11 +94,11 @@ export default function Landing() {
 
         <section className="band panel-dark" aria-labelledby="proof-title">
           <div className="band-copy">
-            <p className="kicker">Continuity Proof Engine</p>
+            <p className="kicker">Proof reports</p>
             <h2 id="proof-title" className="verdict">The proof, <em>not the promise.</em></h2>
             <p>
               After every outage BusinessAlive measures what happened from its own store and the primary's records,
-              seals the audit history in a hash chain, and signs the report with Ed25519. Change one number and
+              seals the audit history in a hash chain, and digitally signs the report. Change one number and
               verification fails. Anyone can check a report, with or without an account.
             </p>
             <Link to="/verify" className="btn btn-primary" style={{ marginTop: 16 }}>Check a report</Link>
@@ -146,7 +146,7 @@ export default function Landing() {
             <li>Works with systems that expose a duplicate-safe adapter (see the documentation).</li>
             <li>If BusinessAlive itself cannot save a request, the customer is told so. Nothing is pretended.</li>
             <li>Impact figures are estimates from your own average value, labelled as such.</li>
-            <li>This deployment is a hackathon build with synthetic data, not an SLA-backed service.</li>
+            <li>This is a demo build with sample data. It does not guarantee uptime.</li>
           </ul>
         </section>
       </main>

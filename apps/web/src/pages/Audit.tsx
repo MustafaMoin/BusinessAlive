@@ -1,3 +1,4 @@
+import { describeAudit, formatDateTime } from '../lib/describe'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
@@ -37,7 +38,7 @@ export default function Audit() {
   return (
     <div className="audit">
       <div className="page-header">
-        <h1 className="page-title">Audit Trail</h1>
+        <h1 className="page-title">Audit log</h1>
         <p className="page-description">
           Append-only record of operator actions and worker incident events. The app never edits or deletes entries.
         </p>
@@ -72,7 +73,7 @@ export default function Audit() {
             <tbody>
               {auditData?.items.map((event) => (
                 <tr key={event.id}>
-                  <td data-label="Time" className="mono">{new Date(event.occurred_at).toLocaleString()}</td>
+                  <td data-label="Time" className="mono">{formatDateTime(event.occurred_at)}</td>
                   <td data-label="Actor">
                     <div className="flex items-center gap-2">
                       {getActorIcon(event.actor_kind)}
@@ -80,7 +81,7 @@ export default function Audit() {
                     </div>
                   </td>
                   <td data-label="Action">
-                    <span className="badge badge-neutral">{event.action}</span>
+                    <span title={event.action}>{describeAudit(event.action)}</span>
                   </td>
                   <td data-label="Target" className="mono text-sm">{event.target_type}: {event.target_id?.slice(0, 8) ?? '—'}</td>
                   <td data-label="Correlation" className="mono text-sm">{event.correlation_id?.slice(0, 8)}...</td>
@@ -97,7 +98,7 @@ export default function Audit() {
             className="btn btn-outline"
             onClick={() => setCursor('')}
           >
-            <ChevronLeft size={16} /> First
+            <ChevronLeft size={16} /> Newest
           </button>
           <button 
             className="btn btn-outline"
