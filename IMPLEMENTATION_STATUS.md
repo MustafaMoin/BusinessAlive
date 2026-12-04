@@ -8,7 +8,7 @@ only what has run, with the command and its output file.
 ## Evidence
 | Evidence | Command | Result | File |
 |---|---|---|---|
-| Backend tests: property + integration on real Postgres (local Docker `test-db`), with a real primary process that is killed and restarted | `python -m pytest -v` (with `TEST_DATABASE_URL`) | **53 passed** (51s) | `docs/evidence-pytest.txt` |
+| Backend tests: property + integration on real Postgres (local Docker `test-db`), with a real primary process that is killed and restarted | `python -m pytest -v` (with `TEST_DATABASE_URL`) | **55 passed** (40s) | `docs/evidence-pytest.txt` |
 | Browser tests: axe WCAG 2.2 A/AA + best-practice scans on all 12 P0 routes plus `/verify`, `/app/proof` and the outage inbox at 320/360/375/768/1440 px with real phone emulation (touch, DPR 3), 200% zoom reflow, screen-reader structure (landmarks, one h1, heading order, names), 24px touch targets, keyboard sign-in, route guards, viewer permissions, real intake→receipt, reduced motion, and the full sandbox mission (outage → inbox → recovery → time machine → signed proof → public verify) | `cd apps/web; npx playwright test` | **114 passed** (5.1m) | `docs/evidence-ui.txt` |
 | Live outage walkthrough (API + worker + primary running) | `python scripts/smoke.py` | **PASS**: offline detected, 3 requests held, recovered, incident CLOSED, primary gained exactly 4 records for 4 requests | `docs/evidence-live-walkthrough.txt` |
 | Intake benchmark, NFR-03 | `python scripts/bench.py intake` | 600/600 accepted. p50 313 ms, **p95 1347 ms** (target 500: not met) | `docs/evidence-bench-intake.txt` |
@@ -48,7 +48,10 @@ latency is the floor for every committed request and dominates all timings above
 | FR-21 Optional AI | Not built (optional) | — |
 | FR-22 Evidence/onboarding | Verified | README run guide, seed, smoke, bench, adapter contract in `/docs`, ADRs, this file. |
 
-## Deployment readiness (not deployed)
+## Free hosting (ADR-0004, in progress)
+Web app on Cloudflare (build succeeded), API and demo primary on Vercel, worker as a per-minute tick, Supabase databases. Code and tests done (`tests/integration/test_serverless.py`); hosting accounts are being configured by the owner. Guide: `docs/DEPLOY.md`.
+
+## Deployment readiness
 Domain `businessalive.tech` is registered by the owner. Plan and checklist: `docs/DEPLOY.md`. Done in code: non-root containers, `$PORT` support, nginx forwards client IPs and sets security headers, Cloudflare Pages `_headers` with CSP, the API refuses https without `COOKIE_SECURE=true`, the seed refuses `demo123` for https (`tests/property/test_deploy_guards.py`). Not done: DNS, hosting, Resend, GitHub push.
 
 ## Platform audit

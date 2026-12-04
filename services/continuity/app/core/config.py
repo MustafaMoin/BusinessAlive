@@ -29,6 +29,9 @@ class Settings(BaseSettings):
 
     # Public intake rate limit (per client IP + slug, in-process; P0 only)
     intake_rate_per_minute: int = 30
+    # Header holding the client address set by the hosting proxy (e.g. x-real-ip on Vercel). Empty = socket peer.
+    # Only set this when the platform overwrites the header, otherwise clients could spoof it.
+    client_ip_header: str = ""
     # Sign-in attempts per minute per (IP, email); per IP allows three times this.
     login_rate_per_minute: int = 30
     # Largest accepted request body (bytes). Every API body is small JSON.

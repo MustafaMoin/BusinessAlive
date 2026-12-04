@@ -52,9 +52,9 @@ export default function Demo() {
   const closed = latest?.closed_at
   const proofDone = !!(closed && proofs.data?.some((p) => p.scope_id === latest!.id))
   const steps = [
-    { t: 'Primary is healthy', h: 'Three good health checks in a row. Takes about 30 s on a fresh sandbox.', done: health === 'ONLINE' || !!latest },
+    { t: 'Primary is healthy', h: 'Three good health checks in a row: about 30 s when checks run every 10 s, about 3 min on the free hosted demo (one check a minute).', done: health === 'ONLINE' || !!latest },
     { t: 'Take the primary offline', h: 'Use the first scenario below.', done: d?.mode === 'offline' || !!latest },
-    { t: 'BusinessAlive detects the outage', h: 'Three failed checks open an incident.', done: !!latest },
+    { t: 'BusinessAlive detects the outage', h: 'Three failed checks in a row open an incident (about 3 min on the hosted demo).', done: !!latest },
     { t: 'Customers arrive while it is down', h: 'Send 10 customers, or use the public form yourself.', done: !!latest && ((o?.pending ?? 0) > 0 || !!closed) },
     { t: 'Restore the primary', h: '“Restore primary” clears every fault.', done: !!latest && d?.mode === 'normal' && (latest.status !== 'OPEN' || health !== 'OFFLINE') },
     { t: 'Watch the backlog replay', h: 'Each saved request is delivered once; the incident closes.', done: !!closed },

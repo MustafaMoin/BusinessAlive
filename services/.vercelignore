@@ -1,0 +1,6 @@
+# The demo primary is a separate Vercel project (root directory: services/primary-demo).
+primary-demo/
+**/Dockerfile
+**/__pycache__/
+**/.env
+**/*.db

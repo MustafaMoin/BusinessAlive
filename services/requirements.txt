@@ -1,0 +1,2 @@
+# Vercel installs this file for the continuity API project (root directory: services/).
+-r continuity/requirements.txt

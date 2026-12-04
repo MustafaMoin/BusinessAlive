@@ -1,13 +1,19 @@
-// Cloudflare Workers (static assets only): serves the built React app from apps/web/dist.
+// Cloudflare Worker for the web app (ADR-0004).
 // Build command in the Cloudflare dashboard: cd apps/web && npm ci && npm run build
 // Build variable: VITE_API_URL=https://api.businessalive.tech (read at build time by Vite).
-// The Python API, worker and databases are hosted elsewhere (see docs/DEPLOY.md).
+// Secret (dashboard): TICK_SECRET, the same value as TICK_SECRET on the Vercel API project.
 {
   "name": "businessalive",
+  "main": "./cloudflare/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./apps/web/dist",
+    "binding": "ASSETS",
     // Client-side routes (/app/..., /verify/...) get index.html; real files (embed.js, _headers rules) still apply.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Every minute: one worker cycle on the API (Workers Free allows cron triggers).
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "TICK_URL": "https://api.businessalive.tech/internal/tick" },
+  "observability": { "enabled": true }
 }

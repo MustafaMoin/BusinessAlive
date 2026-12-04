@@ -37,8 +37,10 @@ async def seed(password: str | None = None) -> None:
         await s.execute(pg_insert(Workspace).values(id=NORTHLINE_ID, slug="northline", name="Northline Studio",
                                                     demo=True).on_conflict_do_nothing())
         for uid, email, role in USERS:
-            await s.execute(pg_insert(User).values(id=uid, email=email, password_hash=hash_password(password))
-                            .on_conflict_do_nothing())
+            # Upsert the password too, so re-seeding with a new DEMO_PASSWORD retires an old (published) one.
+            stmt = pg_insert(User).values(id=uid, email=email, password_hash=hash_password(password))
+            await s.execute(stmt.on_conflict_do_update(index_elements=[User.id],
+                                                       set_={"password_hash": stmt.excluded.password_hash}))
             await s.execute(pg_insert(Membership).values(workspace_id=NORTHLINE_ID, user_id=uid, role=role)
                             .on_conflict_do_nothing())
         await s.execute(pg_insert(Integration).values(

@@ -54,24 +54,58 @@ demo_faults = Table(
 engine: Optional[AsyncEngine] = None
 
 
+_init_lock: Optional[asyncio.Lock] = None
+
+
+def _db_url(url: str) -> str:
+    """Hosted Postgres URLs (e.g. Supabase) use postgresql://; this service uses the asyncpg driver."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+asyncpg://" + url[len(prefix):]
+    return url
+
+
+async def ensure_engine() -> None:
+    """Create the store once. Serverless hosts may skip the ASGI lifespan, so requests call this as well."""
+    global engine, _init_lock
+    if engine is not None:
+        return
+    if _init_lock is None:
+        _init_lock = asyncio.Lock()
+    async with _init_lock:
+        if engine is not None:
+            return
+        if not ADAPTER_SECRET:
+            raise RuntimeError("ADAPTER_SECRET must be set")
+        url = _db_url(DATABASE_URL)
+        kwargs = {} if url.startswith("sqlite") else {"pool_pre_ping": True, "pool_recycle": 120,
+                                                      "pool_size": int(os.getenv("DB_POOL_SIZE", "5"))}
+        eng = create_async_engine(url, **kwargs)
+        async with eng.begin() as conn:
+            await conn.run_sync(metadata.create_all)
+        try:  # stores created before slow_next existed
+            async with eng.begin() as conn:
+                await conn.exec_driver_sql("ALTER TABLE demo_faults ADD COLUMN slow_next BOOLEAN NOT NULL DEFAULT false")
+        except Exception:
+            pass
+        engine = eng
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global engine
-    if not ADAPTER_SECRET:
-        raise RuntimeError("ADAPTER_SECRET must be set")
-    engine = create_async_engine(DATABASE_URL)
-    async with engine.begin() as conn:
-        await conn.run_sync(metadata.create_all)
-    try:  # stores created before slow_next existed
-        async with engine.begin() as conn:
-            await conn.exec_driver_sql("ALTER TABLE demo_faults ADD COLUMN slow_next BOOLEAN NOT NULL DEFAULT false")
-    except Exception:
-        pass
+    await ensure_engine()
     yield
-    await engine.dispose()
+    if engine is not None:
+        await engine.dispose()
 
 
 app = FastAPI(title="Primary Demo Merchant", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def _lazy_engine(request, call_next):
+    await ensure_engine()
+    return await call_next(request)
 
 
 def authorize(authorization: Optional[str] = Header(default=None)) -> None:

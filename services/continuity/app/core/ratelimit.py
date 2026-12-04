@@ -16,6 +16,12 @@ _MAX_KEYS = 20_000
 
 
 def client_ip(request: Request) -> str:
+    from app.core.config import get_settings
+    header = get_settings().client_ip_header
+    if header:
+        value = request.headers.get(header, "").split(",")[0].strip()
+        if value:
+            return value
     return request.client.host if request.client else "unknown"
 
 

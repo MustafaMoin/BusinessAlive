@@ -378,6 +378,26 @@ class Worker:
         await self.refresh_chaos()
         return 0
 
+    async def run_once(self, budget_seconds: float = 40.0) -> dict:
+        """One full cycle for serverless hosting (ADR-0004): an external scheduler calls this every minute instead
+        of running the long-lived loops. Same SQL, leases and fencing as run(); only the cadence differs."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + budget_seconds
+        out = {"reclaimed": 0, "probed": 0, "delivered": 0, "notified": 0}
+        await self.refresh_chaos()
+        out["reclaimed"] = await self.reclaim_expired()
+        out["probed"] = await self.probe_due()
+        await self.reconcile_incidents()
+        # Leave room for the 8 s delivery timeout so no call outlives the function.
+        while loop.time() + DELIVERY_TIMEOUT + 2 < deadline:
+            n = await self.relay_batch()
+            out["delivered"] += n
+            if not n:
+                break
+        await self.reconcile_incidents()
+        out["notified"] = await self.send_notifications()
+        return out
+
     # --- chaos controls -------------------------------------------------------------------
     _crash_armed: set = set()
 

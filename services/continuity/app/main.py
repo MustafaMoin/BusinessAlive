@@ -19,11 +19,28 @@ from app.models.schemas import HealthResponse
 logging.basicConfig(level=logging.INFO, format='{"ts":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}')
 
 
+_init_lock = None
+
+
+async def ensure_db() -> None:
+    """Initialize the database once. Serverless hosts may not run the ASGI lifespan, so requests call this too."""
+    global _init_lock
+    import asyncio
+    if dbmod.engine is not None:
+        return
+    if _init_lock is None:
+        _init_lock = asyncio.Lock()
+    async with _init_lock:
+        if dbmod.engine is None:
+            settings = get_settings()
+            settings.require()
+            warm = 0 if os.getenv("SERVERLESS") else int(os.getenv("DB_POOL_SIZE", "10"))
+            await dbmod.init_db(settings.database_url, settings.db_schema, warm=warm)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    settings = get_settings()
-    settings.require()
-    await dbmod.init_db(settings.database_url, settings.db_schema, warm=int(os.getenv("DB_POOL_SIZE", "10")))
+    await ensure_db()
     yield
     await dbmod.close_db()
 
@@ -54,6 +71,11 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=503, content={"status": "not_ready",
                                                           "timestamp": datetime.now(timezone.utc).isoformat()})
         return HealthResponse(status="ready", timestamp=datetime.now(timezone.utc))
+
+    @app.middleware("http")
+    async def lazy_db(request, call_next):
+        await ensure_db()
+        return await call_next(request)
 
     @app.middleware("http")
     async def embed_cors(request, call_next):
