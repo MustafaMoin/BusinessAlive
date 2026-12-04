@@ -1,0 +1,26 @@
+[   1.5s] ok   sandbox created (201)
+[   1.8s] sandbox workspace sbx-fe175d26
+[   2.1s] ok   public status endpoint answers
+[ 148.2s] ok   primary ONLINE
+[ 148.7s] ok   primary taken offline
+[ 327.5s] ok   incident opened
+[ 328.0s] ok   10 customers saved during outage
+[ 328.4s] ok   public form intake committed (202 {"reference":"dd9b691b-c643-48c7-af79-263b3a48e544","status":"PENDING","received_at":"2026-12-04T20:57:43.306115Z","message":"Saved. Waiting to be passed to the)
+[ 328.7s] ok   outage inbox shows 11 waiting
+[ 329.2s] ok   primary restored
+[ 507.5s] ok   incident closed
+[ 507.9s] ok   inbox empty after replay
+[ 508.4s] ok   time machine timeline available
+[ 509.0s] ok   audit chain intact (12 events)
+[ 509.6s] ok   proof report created (201)
+[ 509.6s] verdict=verified
+[ 509.6s]      check requests_unaltered: pass
+[ 509.6s]      check recovery_complete: pass
+[ 509.6s]      check no_duplicate_records: pass
+[ 509.6s]      check primary_records_match: pass
+[ 509.6s]      check audit_chain_intact: pass
+[ 509.6s] ok   proof verdict verified
+[ 510.0s] ok   report readable publicly by id
+[ 510.4s] ok   public verify: authentic
+[ 510.9s] ok   tampered report rejected
+[ 510.9s] SMOKE LAB PASS

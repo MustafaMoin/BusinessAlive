@@ -1,12 +1,13 @@
 # Cloudflare Pages response headers (ignored by the Docker nginx image, which sets its own).
-# connect-src must list the API origin used at build time (VITE_API_URL).
+# connect-src must list the API origin used at build time (VITE_API_URL). Cloudflare Web Analytics injects its
+# beacon (static.cloudflareinsights.com), which reports to cloudflareinsights.com; both are allowed.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.businessalive.tech; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.businessalive.tech https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # The sample shop page uses an inline script to load the embed with query parameters.
 /embed-demo.html
