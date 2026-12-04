@@ -14,7 +14,7 @@ cron runs at most once a day.
 | Scheduler | Cron trigger on the same Worker, every minute | Calls `POST /internal/tick` with `TICK_SECRET` |
 | Continuity API | Vercel Hobby, root `services/` (`services/api/index.py`, `services/vercel.json`) | Python function |
 | Worker | `Worker.run_once()` inside the tick | Same SQL, leases, fencing and idempotency as `run()` |
-| Demo primary | Separate Vercel project, root `services/primary-demo` | Own database |
+| Demo primary | Separate Vercel project, root `services/primary-demo` | Own schema `primary_demo` (`PRIMARY_DB_SCHEMA`); a separate Supabase project is supported but not used yet |
 | Databases | Supabase: the existing project (continuity, schema `ba`) and a separate project (primary) | Free |
 
 Docker Compose and the long-running worker stay the local and reference setup. Nothing in the protocol changed.
@@ -27,8 +27,9 @@ Docker Compose and the long-running worker stay the local and reference setup. N
 - Production settings: `PROBE_INTERVAL_SECONDS=45` (each tick probes once) and `PROBE_STALE_SECONDS=180` (claims
   continue between ticks); `SERVERLESS=1`, small DB pools (`DB_POOL_SIZE=3`), `CLIENT_IP_HEADER=x-real-ip`.
 - Serverless hosts may skip the ASGI lifespan, so both apps initialize their database on the first request.
-- Everything runs on hosted providers; the demo must not claim independent failure domains beyond "the primary has a
-  separate project and database".
+- Everything runs on hosted providers, and the demo primary currently shares the Supabase instance (separate schema,
+  separate Vercel project). The demo must not claim independent failure domains; the outage demo is a real fault on
+  the demo primary, not a database failure.
 - Vercel Hobby is for non-commercial use; this is a hackathon demo.
 
 ## Evidence
