@@ -10,11 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import primary_client, proof
 from app.api.deps import TenantCtx, tenant
-from app.api.v1.workspaces import WINDOWS, _incident_detail, _require_demo, audit
+from app.api.v1.workspaces import WINDOWS, _incident_detail, _require_demo, audit, incident_window
+from app.api.v1.public import services_for
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.db import get_db
-from app.models import Intent, Notification, ProofReport
+from app.models import Incident, Intent, Notification, ProofReport
 from app.models.schemas import (ChainStatus, DemoBurst, InboxItem, IntentRow, NotificationOut, ProofCreate,
                                 ProofOut, ProofSummary, Timeline, TimelineIntent, TimelinePoint,
                                 TimelineTransition, WorkspaceSettingsOut, WorkspaceSettingsPatch)
@@ -27,6 +28,7 @@ def _settings_out(ws, role: str = "owner") -> WorkspaceSettingsOut:
     return WorkspaceSettingsOut(name=ws.name, slug=ws.slug, demo=ws.demo, sandbox=ws.sandbox, expires_at=ws.expires_at,
                                 avg_request_value_cents=ws.avg_request_value_cents, currency=ws.currency,
                                 alert_email=ws.alert_email if role in ("owner", "operator") else None,
+                                services=services_for(ws), plan=ws.plan,
                                 email_provider_configured=bool(s.resend_api_key and s.alert_from_email))
 
 
@@ -41,6 +43,16 @@ async def patch_settings(body: WorkspaceSettingsPatch, ctx: TenantCtx = Depends(
                          db: AsyncSession = Depends(get_db)):
     ws = await db.merge(ctx.workspace)
     changed = {}
+    if body.name is not None:
+        if ws.demo:
+            raise ApiError(403, "DEMO_WORKSPACE", "Demo workspace names are fixed.")
+        ws.name = " ".join(body.name.split())
+        changed["name"] = "changed"
+    if body.services is not None:
+        if ws.demo:
+            raise ApiError(403, "DEMO_WORKSPACE", "Demo workspace services are fixed.")
+        ws.services = body.services
+        changed["services"] = len(body.services)
     if body.avg_request_value_cents is not None:
         ws.avg_request_value_cents = body.avg_request_value_cents
         changed["avg_request_value_cents"] = body.avg_request_value_cents
@@ -57,6 +69,8 @@ async def patch_settings(body: WorkspaceSettingsPatch, ctx: TenantCtx = Depends(
         raise ApiError(422, "VALIDATION_ERROR", "Nothing to change.")
     audit(db, ctx, "workspace.settings_changed", "workspace", str(ws.id), changed)
     await db.commit()
+    from app.api.v1.public import invalidate_slug_cache
+    invalidate_slug_cache()
     return _settings_out(ws)
 
 
@@ -135,10 +149,13 @@ async def incident_timeline(incident_id: uuid.UUID, ctx: TenantCtx = Depends(ten
                  AND action = 'integration.health_changed' AND target_id = :g
                  AND occurred_at BETWEEN :a AND :b ORDER BY seq"""),
                               {"ws": ctx.workspace.id, "g": str(inc.integration_id), "a": start, "b": end})).all()
+    # Same request set as the incident's backlog and its proof report (incident_window).
+    inc_row = (await db.execute(select(Incident).where(Incident.id == inc.id))).scalar_one()
+    w_start, w_end = await incident_window(db, ctx.workspace.id, inc_row)
     intents = (await db.execute(select(Intent.id, Intent.created_at, Intent.acknowledged_at, Intent.reviewed_at,
                                        Intent.status).where(and_(
         Intent.workspace_id == ctx.workspace.id, Intent.integration_id == inc.integration_id,
-        Intent.created_at >= start, Intent.created_at <= end)).order_by(Intent.created_at).limit(2000))).all()
+        Intent.created_at >= w_start, Intent.created_at <= w_end)).order_by(Intent.created_at).limit(2000))).all()
     return Timeline(
         start=start, end=end,
         probes=[TimelinePoint(at=p.observed_at, healthy=p.healthy) for p in probes],

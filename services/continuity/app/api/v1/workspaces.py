@@ -60,9 +60,11 @@ async def _integration(db: AsyncSession, ctx: TenantCtx) -> Integration:
     return integ
 
 
-def _integration_out(i: Integration) -> IntegrationOut:
+def _integration_out(i: Integration, role: str = "viewer") -> IntegrationOut:
+    show = role in ("owner", "operator")
     return IntegrationOut(id=i.id, name=i.adapter_key, enabled=i.enabled, health=i.health,
-                          last_probe_at=i.last_probe_at)
+                          last_probe_at=i.last_probe_at, kind=i.kind,
+                          webhook_url=i.webhook_url if show else None, health_url=i.health_url if show else None)
 
 
 async def compute_overview(db: AsyncSession, workspace_id: uuid.UUID, start: datetime, end: datetime,
@@ -105,7 +107,7 @@ async def overview(window: str = Query("24h"), ctx: TenantCtx = Depends(tenant()
 # --- Integration (FR-04, FR-05) ---
 @router.get("/integration", response_model=IntegrationOut)
 async def get_integration(ctx: TenantCtx = Depends(tenant()), db: AsyncSession = Depends(get_db)):
-    return _integration_out(await _integration(db, ctx))
+    return _integration_out(await _integration(db, ctx), ctx.role)
 
 
 @router.patch("/integration", response_model=IntegrationOut)
@@ -118,7 +120,7 @@ async def patch_integration(body: IntegrationPatch, ctx: TenantCtx = Depends(ten
           {"from": before, "to": body.enabled})
     await db.commit()
     invalidate_slug_cache()  # intake in this process sees the change immediately
-    return _integration_out(integ)
+    return _integration_out(integ, ctx.role)
 
 
 @router.post("/integration/probe", response_model=IntegrationOut, status_code=202)
@@ -129,7 +131,7 @@ async def request_probe(ctx: TenantCtx = Depends(tenant("owner", "operator", wri
     integ.next_probe_at = now_utc()
     audit(db, ctx, "integration.probe_requested", "integration", str(integ.id))
     await db.commit()
-    return _integration_out(integ)
+    return _integration_out(integ, ctx.role)
 
 
 # --- Intents (FR-13, FR-18) ---
@@ -157,7 +159,26 @@ async def list_intents(
         q = q.where(tuple_(Intent.created_at, Intent.id) < tuple_(ts, rid))
     rows = (await db.execute(q.order_by(Intent.created_at.desc(), Intent.id.desc()).limit(limit + 1))).scalars().all()
     next_cursor = _encode_cursor(rows[limit - 1].created_at, rows[limit - 1].id) if len(rows) > limit else None
-    return IntentPage(items=[IntentRow.model_validate(r) for r in rows[:limit]], next_cursor=next_cursor)
+    show = ctx.role in ("owner", "operator")
+    items = [IntentRow.model_validate(r).model_copy(update={"customer": _customer(r.payload) if show else None})
+             for r in rows[:limit]]
+    return IntentPage(items=items, next_cursor=next_cursor)
+
+
+CUSTOMER_FIELDS = ("name", "service", "preferred_date", "subject", "item_reference")
+
+
+def _customer(payload: dict) -> dict:
+    return {k: payload[k] for k in CUSTOMER_FIELDS if k in payload}
+
+
+async def incident_window(db: AsyncSession, workspace_id: uuid.UUID, inc: Incident) -> tuple[datetime, datetime]:
+    """The one definition of an incident's requests, used by the detail page, the time machine and proof reports:
+    received from the first failed check (or the opening) up to the recovery cutoff (or close, or now)."""
+    first_fail = (await db.execute(select(func.min(Probe.observed_at)).where(and_(
+        Probe.workspace_id == workspace_id, Probe.integration_id == inc.integration_id, Probe.healthy.is_(False),
+        Probe.observed_at >= inc.opened_at - timedelta(minutes=5), Probe.observed_at <= inc.opened_at)))).scalar()
+    return first_fail or inc.opened_at, inc.recovery_cutoff or inc.closed_at or now_utc()
 
 
 async def _intent(db: AsyncSession, ctx: TenantCtx, intent_id: uuid.UUID) -> Intent:
@@ -237,10 +258,9 @@ async def _incident_detail(db: AsyncSession, ctx: TenantCtx, incident_id: uuid.U
         Incident.id == incident_id, Incident.workspace_id == ctx.workspace.id)))).scalar_one_or_none()
     if inc is None:
         raise ApiError(404, "NOT_FOUND", "Incident not found")
-    end = inc.closed_at or now_utc()
-    # Backlog for this incident: requests received from opening up to the recovery cutoff (or now).
-    metrics = await compute_overview(db, ctx.workspace.id, inc.opened_at - timedelta(minutes=5), end,
-                                     integration_id=inc.integration_id, created_upto=inc.recovery_cutoff or end)
+    start, cutoff = await incident_window(db, ctx.workspace.id, inc)
+    metrics = await compute_overview(db, ctx.workspace.id, start, inc.closed_at or now_utc(),
+                                     integration_id=inc.integration_id, created_upto=cutoff)
     events = [IncidentEvent(at=inc.opened_at, code="OPENED",
                             description="Primary marked offline after consecutive failed probes.")]
     first_fail = (await db.execute(select(func.min(Probe.observed_at)).where(and_(

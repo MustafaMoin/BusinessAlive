@@ -22,6 +22,7 @@ from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker  # noqa: E402
 
 from app import primary_client  # noqa: E402
+from app.core import webhook  # noqa: E402
 from app.core.auth import backoff_seconds  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.db import make_engine  # noqa: E402
@@ -30,7 +31,8 @@ log = logging.getLogger("businessalive.worker")
 
 PROBE_INTERVAL = float(os.getenv("PROBE_INTERVAL_SECONDS", "10"))
 PROBE_TIMEOUT = float(os.getenv("PROBE_TIMEOUT_SECONDS", "3"))
-PROBE_STALE_SECONDS = float(os.getenv("PROBE_STALE_SECONDS", "35"))
+# Serverless ticks run once a minute, so a 35 s staleness window would flap health and block relay between ticks.
+PROBE_STALE_SECONDS = float(os.getenv("PROBE_STALE_SECONDS", "180" if os.getenv("SERVERLESS") else "35"))
 LEASE_SECONDS = float(os.getenv("LEASE_SECONDS", "30"))
 DELIVERY_TIMEOUT = float(os.getenv("DELIVERY_TIMEOUT_SECONDS", "8"))
 BACKOFF_BASE = float(os.getenv("BACKOFF_BASE_SECONDS", "2"))
@@ -114,6 +116,8 @@ class Claimed:
     payload_hash: str
     attempts: int
     lease_token: uuid.UUID
+    kind: str = "booking"
+    created_at: Optional[datetime] = None
 
 
 class Worker:
@@ -137,19 +141,24 @@ class Worker:
                 UPDATE integrations SET probe_lease_token = :t,
                        probe_lease_until = now() + make_interval(secs => :ttl)
                 WHERE id IN (SELECT g.id FROM integrations g
-                             WHERE g.next_probe_at <= now()
+                             WHERE g.next_probe_at <= now() AND g.kind <> 'inbox'
                                AND (g.probe_lease_until IS NULL OR g.probe_lease_until < now())
                                AND NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = g.workspace_id
                                                AND w.expires_at IS NOT NULL AND w.expires_at <= now())
                              FOR UPDATE OF g SKIP LOCKED)
-                RETURNING id, workspace_id"""), {"t": token, "ttl": PROBE_TIMEOUT + 5})).all()
+                RETURNING id, workspace_id, kind, coalesce(health_url, webhook_url)"""),
+                {"t": token, "ttl": PROBE_TIMEOUT + 5})).all()
             await s.commit()
 
-        async def one(integration_id, workspace_id):
+        async def one(integration_id, workspace_id, kind, url):
+            if kind == "webhook":
+                r = await webhook.probe(url, timeout=PROBE_TIMEOUT)
+                await self.apply_probe(integration_id, token, r.outcome == "ACK", r.latency_ms, r.error_code or "OK")
+                return
             result = await primary_client.probe(str(workspace_id), timeout=PROBE_TIMEOUT)
             await self.apply_probe(integration_id, token, result.healthy, result.latency_ms, result.result_code)
 
-        await asyncio.gather(*(one(i, w) for i, w in rows))  # each integration still has a single probe lease
+        await asyncio.gather(*(one(*r) for r in rows))  # each integration still has a single probe lease
         return len(rows)
 
     async def apply_probe(self, integration_id, token, healthy: bool, latency_ms, result_code: str) -> Optional[str]:
@@ -276,14 +285,15 @@ class Worker:
                          updated_at = now()
                   FROM c WHERE intents.id = c.id AND intents.status IN ('PENDING','RETRY_WAIT')
                   RETURNING intents.id, intents.workspace_id, intents.integration_id, intents.payload,
-                            intents.payload_hash, intents.attempts, intents.lease_token),
+                            intents.payload_hash, intents.attempts, intents.lease_token, intents.kind,
+                            intents.created_at),
                 att AS (
                   INSERT INTO delivery_attempts (id, workspace_id, intent_id, lease_token, attempt_no, result)
                   SELECT gen_random_uuid(), workspace_id, id, lease_token, attempts, 'STARTED' FROM upd)
                 SELECT * FROM upd"""),
                 {"lease": LEASE_SECONDS, "stale": PROBE_STALE_SECONDS, "per": CONCURRENCY, "lim": limit})).mappings().all()
         return [Claimed(r["id"], r["workspace_id"], r["integration_id"], r["payload"], r["payload_hash"],
-                        r["attempts"], r["lease_token"]) for r in rows]
+                        r["attempts"], r["lease_token"], r["kind"], r["created_at"]) for r in rows]
 
     async def deliver(self, c: Claimed) -> str:
         if c.workspace_id in self._crash_armed and await self._consume_crash(c.workspace_id):
@@ -291,10 +301,28 @@ class Worker:
             # finalized; the lease expires and reclaim_expired() makes the intent eligible again.
             log.warning("chaos: simulated worker crash holding lease for intent %s", c.id)
             return "CRASHED"
-        r = await primary_client.deliver(tenant_key=str(c.workspace_id), integration_id=str(c.integration_id),
-                                         external_intent_id=str(c.id), payload_hash=c.payload_hash,
-                                         payload=c.payload, timeout=DELIVERY_TIMEOUT)
+        conn = await self._connection(c.integration_id)
+        if conn["kind"] == "webhook":
+            secret = webhook.unseal(conn["secret_enc"] or "")
+            if not secret:
+                w = webhook.Result("PERMANENT", None, "SIGNING_SECRET_UNREADABLE")
+            else:
+                w = await webhook.deliver(conn["webhook_url"], secret, intent_id=str(c.id), kind=c.kind,
+                                          payload=c.payload, payload_hash=c.payload_hash,
+                                          received_at=c.created_at.isoformat() if c.created_at else "",
+                                          timeout=DELIVERY_TIMEOUT)
+            r = primary_client.DeliveryResult(w.outcome, w.response_code, w.error_code, primary_id=w.primary_id)
+        else:
+            r = await primary_client.deliver(tenant_key=str(c.workspace_id), integration_id=str(c.integration_id),
+                                             external_intent_id=str(c.id), payload_hash=c.payload_hash,
+                                             payload=c.payload, timeout=DELIVERY_TIMEOUT)
         return await self.finalize(c, r)
+
+    async def _connection(self, integration_id) -> dict:
+        async with self.sm() as s:
+            row = (await s.execute(text("SELECT kind, webhook_url, secret_enc FROM integrations WHERE id = :g"),
+                                   {"g": integration_id})).mappings().one()
+        return dict(row)
 
     async def finalize(self, c: Claimed, r: primary_client.DeliveryResult) -> str:
         if r.outcome == "ACK":
@@ -395,7 +423,9 @@ class Worker:
             if not n:
                 break
         await self.reconcile_incidents()
-        out["notified"] = await self.send_notifications()
+        # Up to 10 emails x 10 s each: only start them when the function has time left; the rest go next tick.
+        if loop.time() + 25 < deadline:
+            out["notified"] = await self.send_notifications()
         return out
 
     # --- chaos controls -------------------------------------------------------------------

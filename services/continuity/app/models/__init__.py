@@ -34,6 +34,8 @@ class Workspace(Base):
     avg_request_value_cents: Mapped[Optional[int]] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(Text, default="USD", nullable=False)
     alert_email: Mapped[Optional[str]] = mapped_column(Text)
+    services: Mapped[Optional[list]] = mapped_column(JSONB)
+    plan: Mapped[str] = mapped_column(Text, default="free", nullable=False)
 
 
 class Membership(Base):
@@ -66,6 +68,10 @@ class Integration(Base):
     next_probe_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     probe_lease_token: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
     probe_lease_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    kind: Mapped[str] = mapped_column(Text, default="demo_adapter", nullable=False)
+    webhook_url: Mapped[Optional[str]] = mapped_column(Text)
+    health_url: Mapped[Optional[str]] = mapped_column(Text)
+    secret_enc: Mapped[Optional[str]] = mapped_column(Text)
 
 
 class Intent(Base):
@@ -174,3 +180,16 @@ class ProofReport(Base):
     report: Mapped[dict] = mapped_column(JSONB, nullable=False)
     signature: Mapped[str] = mapped_column(Text, nullable=False)
     key_id: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class Invite(Base):
+    __tablename__ = "invites"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id"), nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))

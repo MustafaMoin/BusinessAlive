@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     max_body_bytes: int = 65536
     # Synthetic requests a sandbox may hold in total (burst + public form).
     sandbox_max_intents: int = 500
+    # Self-serve sign-up (ADR-0005).
+    signup_enabled: bool = True
+    signup_per_ip_per_hour: int = 5
 
     demo_mode: bool = False
 

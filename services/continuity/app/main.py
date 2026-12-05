@@ -6,11 +6,12 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app import db as dbmod
-from app.api.v1 import auth, public, public_ext, workspaces, workspaces_ext
+from app.api.v1 import accounts, auth, public, public_ext, workspaces, workspaces_ext
 from app.core import errors
 from app.core.bodylimit import BodyLimitMiddleware
 from app.core.config import get_settings
@@ -48,15 +49,8 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="BusinessAlive Continuity API", version="1.0.0", lifespan=lifespan)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Requested-With"],
-    )
     errors.install(app)
-    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)  # outermost: runs before parsing
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)  # before any body parsing
 
     @app.get("/health/live", response_model=HealthResponse)
     async def live():
@@ -77,7 +71,6 @@ def create_app() -> FastAPI:
         await ensure_db()
         return await call_next(request)
 
-    @app.middleware("http")
     async def embed_cors(request, call_next):
         # The embed snippet runs on the merchant's own site, so the public status endpoint is readable from any
         # origin. No cookies are involved (credentials are never allowed on this path).
@@ -95,6 +88,18 @@ def create_app() -> FastAPI:
     app.include_router(public_ext.sandbox_router, prefix="/api/v1")
     app.include_router(workspaces.router, prefix="/api/v1")
     app.include_router(workspaces_ext.router, prefix="/api/v1")
+    app.include_router(accounts.router, prefix="/api/v1")
+    # Added last so it is the outermost layer: CORS headers are present even on 413s and middleware errors.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Requested-With"],
+    )
+    # Outside CORS: the public status endpoint is readable from any merchant site and never with credentials,
+    # so this layer must have the last word on its CORS headers.
+    app.add_middleware(BaseHTTPMiddleware, dispatch=embed_cors)
     return app
 
 

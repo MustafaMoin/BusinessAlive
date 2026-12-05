@@ -64,19 +64,25 @@ async def _workspace_and_integration(db: AsyncSession, slug: str):
 # Slug -> (workspace_id, integration_id, enabled). Short TTL keeps intake to one DB round trip;
 # PATCH /integration in this process invalidates immediately, other processes within SLUG_TTL seconds.
 SLUG_TTL = 5.0
-_slug_cache: dict[str, tuple[float, uuid.UUID, uuid.UUID, bool]] = {}
+_slug_cache: dict[str, tuple[float, uuid.UUID, uuid.UUID, bool, tuple]] = {}
+
+
+def services_for(ws) -> list[str]:
+    """The booking form's service list: the owner's own, or the demo catalogue for demo workspaces."""
+    # Workspaces created before ADR-0005 have no list and keep the original catalogue; sign-up sets its own.
+    return list(ws.services) if ws.services else DEMO_SERVICES
 
 
 def invalidate_slug_cache() -> None:
     _slug_cache.clear()
 
 
-async def _intake_target(db: AsyncSession, slug: str) -> tuple[uuid.UUID, uuid.UUID, bool]:
+async def _intake_target(db: AsyncSession, slug: str) -> tuple[uuid.UUID, uuid.UUID, bool, tuple]:
     hit = _slug_cache.get(slug)
     if hit and time.monotonic() - hit[0] < SLUG_TTL:
-        return hit[1], hit[2], hit[3]
+        return hit[1], hit[2], hit[3], hit[4]
     ws, integ = await _workspace_and_integration(db, slug)
-    target = (ws.id, integ.id, integ.enabled)  # read before rollback expires the instances
+    target = (ws.id, integ.id, integ.enabled, tuple(services_for(ws)))  # read before rollback expires them
     await db.rollback()  # release the connection before the autocommit insert
     _slug_cache[slug] = (time.monotonic(), *target)
     return target
@@ -98,7 +104,7 @@ async def insert_intent(stmt):
 async def get_business(slug: str, db: AsyncSession = Depends(get_db)):
     ws, integ = await _workspace_and_integration(db, slug)
     return PublicBusiness(name=ws.name, slug=ws.slug, health=integ.health, enabled=integ.enabled,
-                          services=DEMO_SERVICES, notice_version=NOTICE_VERSION)
+                          services=services_for(ws), notice_version=NOTICE_VERSION)
 
 
 def _ack(intent: Intent, token: str) -> IntakeAck:
@@ -117,7 +123,7 @@ async def submit_intent(
     settings = get_settings()
     _rate_limit(request, slug)
     try:
-        ws_id, integ_id, enabled = await _intake_target(db, slug)
+        ws_id, integ_id, enabled, services = await _intake_target(db, slug)
     except ApiError:
         raise
     except (OperationalError, DBAPIError, PoolTimeoutError, OSError, TimeoutError):
@@ -127,7 +133,7 @@ async def submit_intent(
     if not enabled:
         raise ApiError(503, "INTAKE_DISABLED", "This business is not accepting requests here right now.")
 
-    if body.kind == "booking" and body.service not in DEMO_SERVICES:
+    if body.kind == "booking" and body.service not in services:
         raise ApiError(422, "VALIDATION_ERROR", "Choose one of the listed services.")
     if body.notice_version != NOTICE_VERSION:
         raise ApiError(409, "NOTICE_CHANGED", "The privacy notice changed. Please reload the page.")
@@ -188,7 +194,7 @@ async def create_intent(db: AsyncSession, slug: str, body_dict: dict, key: uuid.
         _INTENT_ADAPTER = TypeAdapter(IntentInput)
     body = _INTENT_ADAPTER.validate_python(body_dict)
     settings = get_settings()
-    ws_id, integ_id, enabled = await _intake_target(db, slug)
+    ws_id, integ_id, enabled, _services = await _intake_target(db, slug)
     if not enabled:
         raise ApiError(503, "INTAKE_DISABLED", "Intake is disabled for this workspace.")
     payload = canonical_payload(body.model_dump(mode="json", exclude_none=True))

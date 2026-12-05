@@ -58,7 +58,8 @@ os.environ.update({
     "INTAKE_RATE_PER_MINUTE": "10000",
     "PROBE_INTERVAL_SECONDS": "0",
     "SANDBOX_PER_IP_PER_HOUR": "1000",
-    "LOGIN_RATE_PER_MINUTE": "10000",  # tests that check the limiter lower it themselves
+    "LOGIN_RATE_PER_MINUTE": "10000",
+    "SIGNUP_PER_IP_PER_HOUR": "10000",  # tests that check the limiter lower it themselves
     "DB_POOL_SIZE": "8",  # leave room for a running dev stack on the same database
     "DB_MAX_OVERFLOW": "6",
     # Remote test DB round-trips are slow; widen staleness so steps within one test stay "fresh".
@@ -211,7 +212,8 @@ async def login(client, email: str) -> str:
 def booking(name: str = "Asha Rao", **over) -> dict:
     from app.models.schemas import NOTICE_VERSION
     body = {"kind": "booking", "name": name, "email": "asha@example.com", "consent": True,
-            "notice_version": NOTICE_VERSION, "service": "UX design workshop", "preferred_date": "2026-12-20"}
+            "notice_version": NOTICE_VERSION, "service": "UX design workshop",
+            "preferred_date": (__import__("datetime").date.today() + __import__("datetime").timedelta(days=10)).isoformat()}
     body.update(over)
     return body
 

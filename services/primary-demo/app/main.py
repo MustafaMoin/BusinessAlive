@@ -119,7 +119,7 @@ async def _lazy_engine(request, call_next):
 
 def authorize(authorization: Optional[str] = Header(default=None)) -> None:
     expected = f"Bearer {ADAPTER_SECRET}"
-    if not authorization or not hmac.compare_digest(authorization, expected):
+    if not authorization or not hmac.compare_digest(authorization.encode(), expected.encode()):
         raise HTTPException(401, detail={"code": "UNAUTHORIZED", "message": "invalid adapter credential"})
 
 

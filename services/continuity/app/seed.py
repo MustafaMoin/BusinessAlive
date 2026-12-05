@@ -8,7 +8,9 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from app import db as dbmod
 from app.core.auth import hash_password
 from app.core.config import get_settings
-from app.models import Integration, Membership, User, Workspace
+from sqlalchemy import and_, func, update
+
+from app.models import Integration, Membership, Session, User, Workspace
 
 NORTHLINE_ID = uuid.UUID("11111111-1111-4111-8111-111111111111")
 INTEGRATION_ID = uuid.UUID("33333333-3333-4333-8333-333333333333")
@@ -47,6 +49,9 @@ async def seed(password: str | None = None) -> None:
             id=INTEGRATION_ID, workspace_id=NORTHLINE_ID, adapter_key="northline-primary",
             secret_ref="env:PRIMARY_ADAPTER_SECRET", enabled=True, health="UNKNOWN",
         ).on_conflict_do_nothing())
+        # A new password must also end sessions opened with the old one.
+        await s.execute(update(Session).where(and_(Session.user_id.in_([u[0] for u in USERS]),
+                                                   Session.revoked_at.is_(None))).values(revoked_at=func.now()))
         await s.commit()
 
 

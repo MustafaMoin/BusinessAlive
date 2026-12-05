@@ -26,7 +26,8 @@ app = create_app()
 @app.post("/internal/tick", include_in_schema=False)
 async def tick(authorization: str = Header(default="")):
     secret = os.getenv("TICK_SECRET", "")
-    if len(secret) < 24 or not hmac.compare_digest(authorization, f"Bearer {secret}"):
+    # Compare bytes: compare_digest raises TypeError on non-ASCII str input.
+    if len(secret) < 24 or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise ApiError(401, "UNAUTHORIZED", "Invalid tick credential")
     await ensure_db()
     import worker as worker_mod  # imported lazily: only the tick needs it

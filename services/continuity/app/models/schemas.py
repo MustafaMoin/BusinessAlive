@@ -1,9 +1,9 @@
 """Pydantic schemas aligned with contracts/openapi.yaml."""
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 Health = Literal["UNKNOWN", "ONLINE", "DEGRADED", "OFFLINE", "RECOVERING"]
 IntentStatus = Literal["PENDING", "DELIVERING", "RETRY_WAIT", "DELIVERED", "NEEDS_REVIEW", "REVIEWED"]
@@ -39,6 +39,15 @@ class SessionOut(BaseModel):
 # --- Public intake (discriminated by kind) ---
 class _IntentBase(Strict):
     name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Enter your name.")
+        return v
+
     email: EmailStr = Field(max_length=254)
     consent: Literal[True]
     notice_version: str = Field(max_length=20)
@@ -49,6 +58,17 @@ class BookingIntent(_IntentBase):
     kind: Literal["booking"]
     service: str = Field(min_length=1, max_length=80)
     preferred_date: date
+
+    @field_validator("preferred_date")
+    @classmethod
+    def _date_in_range(cls, v: date) -> date:
+        today = datetime.now(timezone.utc).date()
+        # One day of slack for customers west of UTC; bookings more than two years out are typos.
+        if v < today - timedelta(days=1):
+            raise ValueError("Choose today or a later date.")
+        if v > today + timedelta(days=730):
+            raise ValueError("Choose a date within the next two years.")
+        return v
 
 
 class InquiryIntent(_IntentBase):
@@ -100,6 +120,10 @@ class IntegrationOut(BaseModel):
     enabled: bool
     health: Health
     last_probe_at: Optional[datetime]
+    # Additive (ADR-0005): how requests reach the booking system. URLs only for owner/operator.
+    kind: Literal["demo_adapter", "webhook", "inbox"] = "demo_adapter"
+    webhook_url: Optional[str] = None
+    health_url: Optional[str] = None
 
 
 class IntegrationPatch(Strict):
@@ -127,6 +151,8 @@ class IntentRow(BaseModel):
     created_at: datetime
     attempts: int
     primary_id: Optional[str]
+    # Additive (ADR-0005): who and what, for owner/operator only (viewers never get customer details).
+    customer: Optional[dict] = None
 
 
 class AttemptOut(BaseModel):
@@ -244,6 +270,8 @@ class WorkspaceSettingsOut(BaseModel):
     currency: str
     alert_email: Optional[str]
     email_provider_configured: bool
+    services: list[str] = []
+    plan: str = "free"
 
 
 class WorkspaceSettingsPatch(Strict):
@@ -251,6 +279,22 @@ class WorkspaceSettingsPatch(Strict):
     currency: Optional[str] = Field(default=None, pattern=r"^[A-Z]{3}$")
     alert_email: Optional[EmailStr] = None
     clear_alert_email: bool = False
+    name: Optional[str] = Field(default=None, min_length=2, max_length=80)
+    services: Optional[list[str]] = Field(default=None, min_length=1, max_length=20)
+
+    @field_validator("services")
+    @classmethod
+    def _services(cls, v):
+        if v is None:
+            return v
+        out = []
+        for s in v:
+            s = " ".join(str(s).split())
+            if not 1 <= len(s) <= 80:
+                raise ValueError("Each service needs 1 to 80 characters.")
+            if s.lower() not in {x.lower() for x in out}:
+                out.append(s)
+        return out
 
 
 # --- Proof engine ---
