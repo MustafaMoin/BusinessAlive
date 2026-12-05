@@ -1,0 +1,7 @@
+ok  signup -> https://businessalive.tech/app/overview?welcome=1
+ok  onboarding checklist visible
+ok  unsafe webhook refused: "The address must be reachable on the public internet."
+ok  workspace slug: qa-live-check-4c16
+ok  public form /b/qa-live-check-4c16 loads: "Request an appointment"
+ok  embed demo loader ran: true
+LIVE CHECK PASS

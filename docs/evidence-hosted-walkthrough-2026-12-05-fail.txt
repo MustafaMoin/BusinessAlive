@@ -1,0 +1,6 @@
+Hosted walkthrough, 2026-12-05 04:28 UTC, after migration 0004 and redeploy: FAIL. The sandbox primary never reached ONLINE because no worker tick ran. Vercel request logs show the last POST /internal/tick at 2026-12-04 21:02:40 UTC and none after it; the database shows no probe after that time. Ticks come from the Cloudflare cron, which could not be inspected from this machine. The earlier PASS is in docs/evidence-hosted-walkthrough.txt.
+
+[   1.1s] ok   sandbox created (201)
+[   1.6s] sandbox workspace sbx-3b2105f3
+[   2.1s] ok   public status endpoint answers
+[ 184.3s] FAIL: timed out waiting for primary ONLINE

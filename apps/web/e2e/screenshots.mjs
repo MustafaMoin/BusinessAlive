@@ -8,7 +8,8 @@ const browser = await chromium.launch({ channel: 'chrome' })
 const shots = [
   ['/', 'landing'], ['/b/northline', 'intake'], ['/app/overview', 'overview'], ['/app/requests', 'requests'],
   ['/app/requests?tab=inbox', 'inbox'], ['/app/incidents', 'incidents'], ['/app/demo', 'lab'], ['/app/proof', 'proof'],
-  ['/app/settings', 'settings'], ['/verify', 'verify'],
+  ['/app/settings', 'settings'], ['/verify', 'verify'], ['/pricing', 'pricing'], ['/signup', 'signup'],
+  ['/app/integrations', 'setup'], ['/security', 'security'],
   // PROOF_ID=<report id> node e2e/screenshots.mjs  adds a filled public verification page
   ...(process.env.PROOF_ID ? [['/verify/' + process.env.PROOF_ID, 'verify-report']] : []),
 ]
