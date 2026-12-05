@@ -5,9 +5,9 @@ separate primary-demo service and are compared by its own tests, not by this con
 
 ## Operations
 - contract operations (continuity API): 22
-- runtime operations: 37
+- runtime operations: 50
 - missing in runtime: none
-- extra in runtime: [('/api/v1/public/proof/key', 'get'), ('/api/v1/public/proof/verify', 'post'), ('/api/v1/public/proof/{report_id}', 'get'), ('/api/v1/public/{slug}/status', 'get'), ('/api/v1/sandbox', 'post'), ('/api/v1/workspaces/{workspace_id}/audit/verify', 'get'), ('/api/v1/workspaces/{workspace_id}/demo/burst', 'post'), ('/api/v1/workspaces/{workspace_id}/inbox', 'get'), ('/api/v1/workspaces/{workspace_id}/incidents/{incident_id}/timeline', 'get'), ('/api/v1/workspaces/{workspace_id}/notifications', 'get'), ('/api/v1/workspaces/{workspace_id}/proof', 'get'), ('/api/v1/workspaces/{workspace_id}/proof', 'post'), ('/api/v1/workspaces/{workspace_id}/proof/{report_id}', 'get'), ('/api/v1/workspaces/{workspace_id}/settings', 'get'), ('/api/v1/workspaces/{workspace_id}/settings', 'patch')]
+- extra in runtime: [('/api/v1/auth/accept-invite', 'post'), ('/api/v1/auth/invite-preview', 'post'), ('/api/v1/auth/password', 'post'), ('/api/v1/auth/signup', 'post'), ('/api/v1/public/proof/key', 'get'), ('/api/v1/public/proof/verify', 'post'), ('/api/v1/public/proof/{report_id}', 'get'), ('/api/v1/public/{slug}/status', 'get'), ('/api/v1/sandbox', 'post'), ('/api/v1/workspaces/{workspace_id}/audit/verify', 'get'), ('/api/v1/workspaces/{workspace_id}/demo/burst', 'post'), ('/api/v1/workspaces/{workspace_id}/inbox', 'get'), ('/api/v1/workspaces/{workspace_id}/incidents/{incident_id}/timeline', 'get'), ('/api/v1/workspaces/{workspace_id}/integration/connection', 'delete'), ('/api/v1/workspaces/{workspace_id}/integration/connection', 'put'), ('/api/v1/workspaces/{workspace_id}/integration/connection/rotate-secret', 'post'), ('/api/v1/workspaces/{workspace_id}/integration/connection/test', 'post'), ('/api/v1/workspaces/{workspace_id}/invites', 'get'), ('/api/v1/workspaces/{workspace_id}/invites', 'post'), ('/api/v1/workspaces/{workspace_id}/invites/{invite_id}', 'delete'), ('/api/v1/workspaces/{workspace_id}/members', 'get'), ('/api/v1/workspaces/{workspace_id}/members/{user_id}', 'delete'), ('/api/v1/workspaces/{workspace_id}/notifications', 'get'), ('/api/v1/workspaces/{workspace_id}/proof', 'get'), ('/api/v1/workspaces/{workspace_id}/proof', 'post'), ('/api/v1/workspaces/{workspace_id}/proof/{report_id}', 'get'), ('/api/v1/workspaces/{workspace_id}/settings', 'get'), ('/api/v1/workspaces/{workspace_id}/settings', 'patch')]
 
 ## Field differences on shared operations
 
@@ -18,6 +18,14 @@ separate primary-demo service and are compared by its own tests, not by this con
 | GET /api/v1/workspaces/{workspace_id}/demo | response | — | worker_crash_armed |
 | POST /api/v1/workspaces/{workspace_id}/demo/fault | response | — | worker_crash_armed |
 | GET /api/v1/workspaces/{workspace_id}/incidents/{incident_id}/export | response | — | generated_at, note, requests, workspace |
+| GET /api/v1/workspaces/{workspace_id}/integration | response | — | health_url, kind, webhook_url |
+| PATCH /api/v1/workspaces/{workspace_id}/integration | response | — | health_url, kind, webhook_url |
+| POST /api/v1/workspaces/{workspace_id}/integration/probe | response | — | health_url, kind, webhook_url |
 | GET /api/v1/workspaces/{workspace_id}/intents/{intent_id} | response | — | last_error_code, review_reason |
+| POST /api/v1/workspaces/{workspace_id}/intents/{intent_id}/retry | response | — | customer |
+| POST /api/v1/workspaces/{workspace_id}/intents/{intent_id}/review | response | — | customer |
 | GET /health/live | response | — | timestamp |
 | GET /health/ready | response | — | timestamp |
+
+The contract is the P0 baseline; every contract operation exists at runtime. Additions are described in
+ADR-0002, ADR-0003 and ADR-0005, and the full runtime spec is written to `contracts/openapi.runtime.json`.

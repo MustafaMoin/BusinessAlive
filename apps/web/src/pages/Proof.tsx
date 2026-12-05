@@ -45,7 +45,7 @@ export default function Proof() {
     <div>
       <header className="ph">
         <div>
-          <p className="eyebrow">Proof reports</p>
+          <p className="eyebrow">Reports</p>
           <h1>Signed, <em>verifiable</em> evidence.</h1>
           <p className="lede">Measured from your own records, sealed in a tamper-evident audit chain, and signed. Change one number and it no longer verifies.</p>
         </div>
@@ -75,7 +75,9 @@ export default function Proof() {
       <div className="proof-layout">
         <aside aria-labelledby="history-title">
           <div className="ruled-head"><h2 id="history-title">Reports</h2></div>
-          {list.isLoading ? <div className="sk" style={{ height: 120, marginTop: 12 }} /> : !list.data?.length ? (
+          {list.isLoading ? <div className="sk" style={{ height: 120, marginTop: 12 }} /> : list.isError ? (
+            <p role="alert" style={{ padding: '16px 0' }}>Could not load reports. <button className="btn btn-ghost" onClick={() => list.refetch()}>Try again</button></p>
+          ) : !list.data?.length ? (
             <p style={{ padding: '16px 0' }}>No reports yet. {canOperate ? 'Generate one after an incident closes.' : 'An owner or operator can generate one.'}</p>
           ) : (
             <ul className="report-list">

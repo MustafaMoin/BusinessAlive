@@ -1,0 +1,5869 @@
+{
+ "components": {
+  "schemas": {
+   "AcceptInviteIn": {
+    "additionalProperties": false,
+    "properties": {
+     "email": {
+      "format": "email",
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "minLength": 10,
+      "title": "Password",
+      "type": "string"
+     },
+     "token": {
+      "maxLength": 200,
+      "minLength": 20,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "password",
+     "token",
+     "email"
+    ],
+    "title": "AcceptInviteIn",
+    "type": "object"
+   },
+   "AttemptOut": {
+    "properties": {
+     "attempt_no": {
+      "title": "Attempt No",
+      "type": "integer"
+     },
+     "error_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error Code"
+     },
+     "result": {
+      "title": "Result",
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "attempt_no",
+     "started_at",
+     "result",
+     "error_code"
+    ],
+    "title": "AttemptOut",
+    "type": "object"
+   },
+   "AuditOut": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "actor_kind": {
+      "title": "Actor Kind",
+      "type": "string"
+     },
+     "correlation_id": {
+      "format": "uuid",
+      "title": "Correlation Id",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "metadata": {
+      "default": {},
+      "title": "Metadata",
+      "type": "object"
+     },
+     "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+     },
+     "target_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Id"
+     },
+     "target_type": {
+      "title": "Target Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "action",
+     "actor_kind",
+     "target_type",
+     "target_id",
+     "correlation_id",
+     "occurred_at"
+    ],
+    "title": "AuditOut",
+    "type": "object"
+   },
+   "AuditPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AuditOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "AuditPage",
+    "type": "object"
+   },
+   "BookingIntent": {
+    "additionalProperties": false,
+    "properties": {
+     "consent": {
+      "const": true,
+      "enum": [
+       true
+      ],
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "email": {
+      "format": "email",
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "kind": {
+      "const": "booking",
+      "enum": [
+       "booking"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "notice_version": {
+      "maxLength": 20,
+      "title": "Notice Version",
+      "type": "string"
+     },
+     "preferred_date": {
+      "format": "date",
+      "title": "Preferred Date",
+      "type": "string"
+     },
+     "service": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Service",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "email",
+     "consent",
+     "notice_version",
+     "kind",
+     "service",
+     "preferred_date"
+    ],
+    "title": "BookingIntent",
+    "type": "object"
+   },
+   "ChainStatus": {
+    "properties": {
+     "events": {
+      "title": "Events",
+      "type": "integer"
+     },
+     "head_hash": {
+      "title": "Head Hash",
+      "type": "string"
+     },
+     "head_seq": {
+      "title": "Head Seq",
+      "type": "integer"
+     },
+     "intact": {
+      "title": "Intact",
+      "type": "boolean"
+     },
+     "problems": {
+      "title": "Problems",
+      "type": "object"
+     }
+    },
+    "required": [
+     "events",
+     "head_seq",
+     "head_hash",
+     "intact",
+     "problems"
+    ],
+    "title": "ChainStatus",
+    "type": "object"
+   },
+   "ConnectionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "health_url": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Health Url"
+     },
+     "webhook_url": {
+      "maxLength": 500,
+      "minLength": 10,
+      "title": "Webhook Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "webhook_url"
+    ],
+    "title": "ConnectionIn",
+    "type": "object"
+   },
+   "ConnectionOut": {
+    "properties": {
+     "integration": {
+      "$ref": "#/components/schemas/IntegrationOut"
+     },
+     "signing_secret": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signing Secret"
+     }
+    },
+    "required": [
+     "integration"
+    ],
+    "title": "ConnectionOut",
+    "type": "object"
+   },
+   "ConnectionTest": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     }
+    },
+    "required": [
+     "ok",
+     "status_code",
+     "message"
+    ],
+    "title": "ConnectionTest",
+    "type": "object"
+   },
+   "DemoBurst": {
+    "additionalProperties": false,
+    "properties": {
+     "count": {
+      "maximum": 25.0,
+      "minimum": 1.0,
+      "title": "Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "DemoBurst",
+    "type": "object"
+   },
+   "DemoFault": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "enum": [
+       "offline",
+       "restore",
+       "drop_next_response",
+       "conflict_next",
+       "slow_next",
+       "worker_crash_next"
+      ],
+      "title": "Mode",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode"
+    ],
+    "title": "DemoFault",
+    "type": "object"
+   },
+   "DemoState": {
+    "properties": {
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "boolean"
+     },
+     "primary_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primary Count"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/IntentRow"
+      },
+      "title": "Records",
+      "type": "array"
+     },
+     "worker_crash_armed": {
+      "default": false,
+      "title": "Worker Crash Armed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "offline",
+     "primary_count",
+     "mode",
+     "records"
+    ],
+    "title": "DemoState",
+    "type": "object"
+   },
+   "ExportedRequest": {
+    "properties": {
+     "acknowledged_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Acknowledged At"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+     },
+     "reference": {
+      "format": "uuid",
+      "title": "Reference",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "PENDING",
+       "DELIVERING",
+       "RETRY_WAIT",
+       "DELIVERED",
+       "NEEDS_REVIEW",
+       "REVIEWED"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reference",
+     "kind",
+     "status",
+     "received_at",
+     "acknowledged_at"
+    ],
+    "title": "ExportedRequest",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "HealthResponse": {
+    "properties": {
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "timestamp"
+    ],
+    "title": "HealthResponse",
+    "type": "object"
+   },
+   "InboxItem": {
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "customer": {
+      "title": "Customer",
+      "type": "object"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "last_error_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error Code"
+     },
+     "status": {
+      "enum": [
+       "PENDING",
+       "DELIVERING",
+       "RETRY_WAIT",
+       "DELIVERED",
+       "NEEDS_REVIEW",
+       "REVIEWED"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "status",
+     "created_at",
+     "attempts",
+     "last_error_code",
+     "customer"
+    ],
+    "title": "InboxItem",
+    "type": "object"
+   },
+   "IncidentDetail": {
+    "properties": {
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/IncidentEvent"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "incident": {
+      "$ref": "#/components/schemas/IncidentOut"
+     },
+     "metrics": {
+      "$ref": "#/components/schemas/Overview"
+     }
+    },
+    "required": [
+     "incident",
+     "metrics",
+     "events"
+    ],
+    "title": "IncidentDetail",
+    "type": "object"
+   },
+   "IncidentEvent": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "code",
+     "description"
+    ],
+    "title": "IncidentEvent",
+    "type": "object"
+   },
+   "IncidentExport": {
+    "description": "JSON export = IncidentDetail plus PII-free request rows (CSV variant via ?format=csv).",
+    "properties": {
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/IncidentEvent"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+     },
+     "incident": {
+      "$ref": "#/components/schemas/IncidentOut"
+     },
+     "metrics": {
+      "$ref": "#/components/schemas/Overview"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "requests": {
+      "items": {
+       "$ref": "#/components/schemas/ExportedRequest"
+      },
+      "title": "Requests",
+      "type": "array"
+     },
+     "workspace": {
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "incident",
+     "metrics",
+     "events",
+     "generated_at",
+     "workspace",
+     "requests",
+     "note"
+    ],
+    "title": "IncidentExport",
+    "type": "object"
+   },
+   "IncidentOut": {
+    "properties": {
+     "closed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed At"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "integration_id": {
+      "format": "uuid",
+      "title": "Integration Id",
+      "type": "string"
+     },
+     "opened_at": {
+      "format": "date-time",
+      "title": "Opened At",
+      "type": "string"
+     },
+     "recovery_cutoff": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recovery Cutoff"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "integration_id",
+     "status",
+     "opened_at",
+     "recovery_cutoff",
+     "closed_at"
+    ],
+    "title": "IncidentOut",
+    "type": "object"
+   },
+   "IncidentPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IncidentOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "IncidentPage",
+    "type": "object"
+   },
+   "InquiryIntent": {
+    "additionalProperties": false,
+    "properties": {
+     "consent": {
+      "const": true,
+      "enum": [
+       true
+      ],
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "email": {
+      "format": "email",
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "kind": {
+      "const": "inquiry",
+      "enum": [
+       "inquiry"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "notice_version": {
+      "maxLength": 20,
+      "title": "Notice Version",
+      "type": "string"
+     },
+     "subject": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "email",
+     "consent",
+     "notice_version",
+     "kind",
+     "subject"
+    ],
+    "title": "InquiryIntent",
+    "type": "object"
+   },
+   "IntakeAck": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "receipt_token": {
+      "title": "Receipt Token",
+      "type": "string"
+     },
+     "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+     },
+     "reference": {
+      "format": "uuid",
+      "title": "Reference",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "PENDING",
+       "DELIVERING",
+       "RETRY_WAIT",
+       "DELIVERED",
+       "NEEDS_REVIEW",
+       "REVIEWED"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reference",
+     "status",
+     "received_at",
+     "message",
+     "receipt_token"
+    ],
+    "title": "IntakeAck",
+    "type": "object"
+   },
+   "IntegrationOut": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "health": {
+      "enum": [
+       "UNKNOWN",
+       "ONLINE",
+       "DEGRADED",
+       "OFFLINE",
+       "RECOVERING"
+      ],
+      "title": "Health",
+      "type": "string"
+     },
+     "health_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Health Url"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "default": "demo_adapter",
+      "enum": [
+       "demo_adapter",
+       "webhook",
+       "inbox"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last_probe_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Probe At"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "webhook_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Webhook Url"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "enabled",
+     "health",
+     "last_probe_at"
+    ],
+    "title": "IntegrationOut",
+    "type": "object"
+   },
+   "IntegrationPatch": {
+    "additionalProperties": false,
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "IntegrationPatch",
+    "type": "object"
+   },
+   "IntentDetail": {
+    "properties": {
+     "attempts": {
+      "items": {
+       "$ref": "#/components/schemas/AttemptOut"
+      },
+      "title": "Attempts",
+      "type": "array"
+     },
+     "last_error_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error Code"
+     },
+     "payload": {
+      "anyOf": [
+       {
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payload"
+     },
+     "record": {
+      "$ref": "#/components/schemas/IntentRow"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     }
+    },
+    "required": [
+     "record",
+     "attempts",
+     "payload"
+    ],
+    "title": "IntentDetail",
+    "type": "object"
+   },
+   "IntentPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IntentRow"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "IntentPage",
+    "type": "object"
+   },
+   "IntentRow": {
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "primary_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primary Id"
+     },
+     "status": {
+      "enum": [
+       "PENDING",
+       "DELIVERING",
+       "RETRY_WAIT",
+       "DELIVERED",
+       "NEEDS_REVIEW",
+       "REVIEWED"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "status",
+     "created_at",
+     "attempts",
+     "primary_id"
+    ],
+    "title": "IntentRow",
+    "type": "object"
+   },
+   "InviteCreate": {
+    "additionalProperties": false,
+    "properties": {
+     "role": {
+      "enum": [
+       "owner",
+       "operator",
+       "viewer"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role"
+    ],
+    "title": "InviteCreate",
+    "type": "object"
+   },
+   "InviteOut": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "pending",
+       "accepted",
+       "revoked",
+       "expired"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "role",
+     "created_at",
+     "expires_at",
+     "state"
+    ],
+    "title": "InviteOut",
+    "type": "object"
+   },
+   "InvitePreview": {
+    "properties": {
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "workspace_name": {
+      "title": "Workspace Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workspace_name",
+     "role"
+    ],
+    "title": "InvitePreview",
+    "type": "object"
+   },
+   "LoginRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "email": {
+      "format": "email",
+      "title": "Email",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginRequest",
+    "type": "object"
+   },
+   "MemberOut": {
+    "properties": {
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "user_id": {
+      "format": "uuid",
+      "title": "User Id",
+      "type": "string"
+     },
+     "you": {
+      "title": "You",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "user_id",
+     "email",
+     "role",
+     "you"
+    ],
+    "title": "MemberOut",
+    "type": "object"
+   },
+   "NotificationOut": {
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "to_email": {
+      "title": "To Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "to_email",
+     "subject",
+     "status",
+     "attempts",
+     "last_error",
+     "created_at",
+     "sent_at"
+    ],
+    "title": "NotificationOut",
+    "type": "object"
+   },
+   "OrderIntent": {
+    "additionalProperties": false,
+    "properties": {
+     "consent": {
+      "const": true,
+      "enum": [
+       true
+      ],
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "email": {
+      "format": "email",
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "item_reference": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Item Reference",
+      "type": "string"
+     },
+     "kind": {
+      "const": "order",
+      "enum": [
+       "order"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "notice_version": {
+      "maxLength": 20,
+      "title": "Notice Version",
+      "type": "string"
+     },
+     "quantity": {
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "email",
+     "consent",
+     "notice_version",
+     "kind",
+     "item_reference",
+     "quantity"
+    ],
+    "title": "OrderIntent",
+    "type": "object"
+   },
+   "Overview": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "delivered": {
+      "title": "Delivered",
+      "type": "integer"
+     },
+     "health": {
+      "enum": [
+       "UNKNOWN",
+       "ONLINE",
+       "DEGRADED",
+       "OFFLINE",
+       "RECOVERING"
+      ],
+      "title": "Health",
+      "type": "string"
+     },
+     "last_probe_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Probe At"
+     },
+     "needs_review": {
+      "title": "Needs Review",
+      "type": "integer"
+     },
+     "oldest_pending_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oldest Pending Seconds"
+     },
+     "pending": {
+      "title": "Pending",
+      "type": "integer"
+     },
+     "reviewed": {
+      "title": "Reviewed",
+      "type": "integer"
+     },
+     "window_end": {
+      "format": "date-time",
+      "title": "Window End",
+      "type": "string"
+     },
+     "window_start": {
+      "format": "date-time",
+      "title": "Window Start",
+      "type": "string"
+     }
+    },
+    "required": [
+     "health",
+     "last_probe_at",
+     "accepted",
+     "delivered",
+     "pending",
+     "needs_review",
+     "reviewed",
+     "oldest_pending_seconds",
+     "window_start",
+     "window_end"
+    ],
+    "title": "Overview",
+    "type": "object"
+   },
+   "PasswordChangeIn": {
+    "additionalProperties": false,
+    "properties": {
+     "current_password": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Current Password",
+      "type": "string"
+     },
+     "new_password": {
+      "maxLength": 256,
+      "minLength": 10,
+      "title": "New Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "current_password",
+     "new_password"
+    ],
+    "title": "PasswordChangeIn",
+    "type": "object"
+   },
+   "ProofCreate": {
+    "additionalProperties": false,
+    "properties": {
+     "incident_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Incident Id"
+     },
+     "window": {
+      "anyOf": [
+       {
+        "enum": [
+         "1h",
+         "24h",
+         "7d",
+         "30d"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Window"
+     }
+    },
+    "title": "ProofCreate",
+    "type": "object"
+   },
+   "ProofOut": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "key_id": {
+      "title": "Key Id",
+      "type": "string"
+     },
+     "public_key": {
+      "title": "Public Key",
+      "type": "string"
+     },
+     "report": {
+      "title": "Report",
+      "type": "object"
+     },
+     "share_path": {
+      "title": "Share Path",
+      "type": "string"
+     },
+     "signature": {
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "report",
+     "signature",
+     "key_id",
+     "public_key",
+     "share_path"
+    ],
+    "title": "ProofOut",
+    "type": "object"
+   },
+   "ProofSummary": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "key_id": {
+      "title": "Key Id",
+      "type": "string"
+     },
+     "scope_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Id"
+     },
+     "scope_type": {
+      "title": "Scope Type",
+      "type": "string"
+     },
+     "verdict": {
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "created_at",
+     "scope_type",
+     "scope_id",
+     "verdict",
+     "accepted",
+     "key_id"
+    ],
+    "title": "ProofSummary",
+    "type": "object"
+   },
+   "ProofVerifyIn": {
+    "additionalProperties": false,
+    "properties": {
+     "report": {
+      "title": "Report",
+      "type": "object"
+     },
+     "signature": {
+      "maxLength": 200,
+      "minLength": 40,
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "report",
+     "signature"
+    ],
+    "title": "ProofVerifyIn",
+    "type": "object"
+   },
+   "ProofVerifyOut": {
+    "properties": {
+     "chain_head_on_record": {
+      "title": "Chain Head On Record",
+      "type": "boolean"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "report_on_record": {
+      "title": "Report On Record",
+      "type": "boolean"
+     },
+     "signature_valid": {
+      "title": "Signature Valid",
+      "type": "boolean"
+     },
+     "signed_by_this_server": {
+      "title": "Signed By This Server",
+      "type": "boolean"
+     },
+     "verdict": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict"
+     }
+    },
+    "required": [
+     "signature_valid",
+     "signed_by_this_server",
+     "report_on_record",
+     "chain_head_on_record",
+     "verdict",
+     "message"
+    ],
+    "title": "ProofVerifyOut",
+    "type": "object"
+   },
+   "PublicBusiness": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "health": {
+      "enum": [
+       "UNKNOWN",
+       "ONLINE",
+       "DEGRADED",
+       "OFFLINE",
+       "RECOVERING"
+      ],
+      "title": "Health",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "notice_version": {
+      "title": "Notice Version",
+      "type": "string"
+     },
+     "services": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Services",
+      "type": "array"
+     },
+     "slug": {
+      "title": "Slug",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "slug",
+     "health",
+     "enabled",
+     "services",
+     "notice_version"
+    ],
+    "title": "PublicBusiness",
+    "type": "object"
+   },
+   "PublicStatus": {
+    "properties": {
+     "accepting": {
+      "title": "Accepting",
+      "type": "boolean"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "health": {
+      "enum": [
+       "UNKNOWN",
+       "ONLINE",
+       "DEGRADED",
+       "OFFLINE",
+       "RECOVERING"
+      ],
+      "title": "Health",
+      "type": "string"
+     },
+     "intake_path": {
+      "title": "Intake Path",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "primary_down": {
+      "title": "Primary Down",
+      "type": "boolean"
+     },
+     "slug": {
+      "title": "Slug",
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug",
+     "name",
+     "health",
+     "accepting",
+     "primary_down",
+     "intake_path",
+     "checked_at"
+    ],
+    "title": "PublicStatus",
+    "type": "object"
+   },
+   "Reason": {
+    "additionalProperties": false,
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "Reason",
+    "type": "object"
+   },
+   "Receipt": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+     },
+     "reference": {
+      "format": "uuid",
+      "title": "Reference",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "PENDING",
+       "DELIVERING",
+       "RETRY_WAIT",
+       "DELIVERED",
+       "NEEDS_REVIEW",
+       "REVIEWED"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reference",
+     "status",
+     "received_at",
+     "message"
+    ],
+    "title": "Receipt",
+    "type": "object"
+   },
+   "ReceiptLookup": {
+    "additionalProperties": false,
+    "properties": {
+     "receipt_token": {
+      "maxLength": 200,
+      "minLength": 32,
+      "title": "Receipt Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "receipt_token"
+    ],
+    "title": "ReceiptLookup",
+    "type": "object"
+   },
+   "SessionOut": {
+    "properties": {
+     "csrf_token": {
+      "title": "Csrf Token",
+      "type": "string"
+     },
+     "demo": {
+      "title": "Demo",
+      "type": "boolean"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "role": {
+      "enum": [
+       "owner",
+       "operator",
+       "viewer"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "sandbox": {
+      "default": false,
+      "title": "Sandbox",
+      "type": "boolean"
+     },
+     "user_id": {
+      "format": "uuid",
+      "title": "User Id",
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "title": "Workspace Id",
+      "type": "string"
+     },
+     "workspace_name": {
+      "title": "Workspace Name",
+      "type": "string"
+     },
+     "workspace_slug": {
+      "title": "Workspace Slug",
+      "type": "string"
+     }
+    },
+    "required": [
+     "user_id",
+     "workspace_id",
+     "role",
+     "csrf_token",
+     "email",
+     "workspace_name",
+     "workspace_slug",
+     "demo"
+    ],
+    "title": "SessionOut",
+    "type": "object"
+   },
+   "SignupIn": {
+    "additionalProperties": false,
+    "properties": {
+     "business_name": {
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Business Name",
+      "type": "string"
+     },
+     "email": {
+      "format": "email",
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "minLength": 10,
+      "title": "Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "password",
+     "email",
+     "business_name"
+    ],
+    "title": "SignupIn",
+    "type": "object"
+   },
+   "Timeline": {
+    "properties": {
+     "end": {
+      "format": "date-time",
+      "title": "End",
+      "type": "string"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/IncidentEvent"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "intents": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineIntent"
+      },
+      "title": "Intents",
+      "type": "array"
+     },
+     "probes": {
+      "items": {
+       "$ref": "#/components/schemas/TimelinePoint"
+      },
+      "title": "Probes",
+      "type": "array"
+     },
+     "start": {
+      "format": "date-time",
+      "title": "Start",
+      "type": "string"
+     },
+     "transitions": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineTransition"
+      },
+      "title": "Transitions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "start",
+     "end",
+     "probes",
+     "transitions",
+     "intents",
+     "events"
+    ],
+    "title": "Timeline",
+    "type": "object"
+   },
+   "TimelineIntent": {
+    "properties": {
+     "acknowledged_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Acknowledged At"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "status": {
+      "enum": [
+       "PENDING",
+       "DELIVERING",
+       "RETRY_WAIT",
+       "DELIVERED",
+       "NEEDS_REVIEW",
+       "REVIEWED"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "created_at",
+     "acknowledged_at",
+     "reviewed_at",
+     "status"
+    ],
+    "title": "TimelineIntent",
+    "type": "object"
+   },
+   "TimelinePoint": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "healthy": {
+      "title": "Healthy",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "at",
+     "healthy"
+    ],
+    "title": "TimelinePoint",
+    "type": "object"
+   },
+   "TimelineTransition": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "to"
+    ],
+    "title": "TimelineTransition",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   },
+   "WorkspaceSettingsOut": {
+    "properties": {
+     "alert_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alert Email"
+     },
+     "avg_request_value_cents": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Request Value Cents"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "demo": {
+      "title": "Demo",
+      "type": "boolean"
+     },
+     "email_provider_configured": {
+      "title": "Email Provider Configured",
+      "type": "boolean"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "plan": {
+      "default": "free",
+      "title": "Plan",
+      "type": "string"
+     },
+     "sandbox": {
+      "title": "Sandbox",
+      "type": "boolean"
+     },
+     "services": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Services",
+      "type": "array"
+     },
+     "slug": {
+      "title": "Slug",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "slug",
+     "demo",
+     "sandbox",
+     "expires_at",
+     "avg_request_value_cents",
+     "currency",
+     "alert_email",
+     "email_provider_configured"
+    ],
+    "title": "WorkspaceSettingsOut",
+    "type": "object"
+   },
+   "WorkspaceSettingsPatch": {
+    "additionalProperties": false,
+    "properties": {
+     "alert_email": {
+      "anyOf": [
+       {
+        "format": "email",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alert Email"
+     },
+     "avg_request_value_cents": {
+      "anyOf": [
+       {
+        "maximum": 100000000.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Request Value Cents"
+     },
+     "clear_alert_email": {
+      "default": false,
+      "title": "Clear Alert Email",
+      "type": "boolean"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "minLength": 2,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "services": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 20,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Services"
+     }
+    },
+    "title": "WorkspaceSettingsPatch",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "BusinessAlive Continuity API",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/auth/accept-invite": {
+   "post": {
+    "operationId": "accept_invite_api_v1_auth_accept_invite_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptInviteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Accept Invite",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/auth/invite-preview": {
+   "post": {
+    "operationId": "invite_preview_api_v1_auth_invite_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitePreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Invite Preview",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "operationId": "login_api_v1_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/logout": {
+   "post": {
+    "operationId": "logout_api_v1_auth_logout_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Logout",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/password": {
+   "post": {
+    "operationId": "change_password_api_v1_auth_password_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasswordChangeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Password",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/auth/session": {
+   "get": {
+    "operationId": "get_session_api_v1_auth_session_get",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Session",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/signup": {
+   "post": {
+    "description": "Create a business workspace with its owner. Starts unconnected: requests are saved and handled in the inbox.",
+    "operationId": "signup_api_v1_auth_signup_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SignupIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Signup",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/public/proof/key": {
+   "get": {
+    "operationId": "proof_key_api_v1_public_proof_key_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Proof Key",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/public/proof/verify": {
+   "post": {
+    "operationId": "proof_verify_api_v1_public_proof_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProofVerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofVerifyOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proof Verify",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/public/proof/{report_id}": {
+   "get": {
+    "description": "Share link. Reports contain counts, timings and hashes only, never customer details.",
+    "operationId": "proof_public_api_v1_public_proof__report_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proof Public",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/public/receipt": {
+   "post": {
+    "operationId": "lookup_receipt_api_v1_public_receipt_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReceiptLookup"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Receipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Lookup Receipt",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/public/{slug}": {
+   "get": {
+    "operationId": "get_business_api_v1_public__slug__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicBusiness"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Business",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/public/{slug}/intents": {
+   "post": {
+    "operationId": "submit_intent_api_v1_public__slug__intents_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Idempotency-Key",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/BookingIntent"
+         },
+         {
+          "$ref": "#/components/schemas/InquiryIntent"
+         },
+         {
+          "$ref": "#/components/schemas/OrderIntent"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntakeAck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Submit Intent",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/public/{slug}/status": {
+   "get": {
+    "operationId": "public_status_api_v1_public__slug__status_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Public Status",
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/sandbox": {
+   "post": {
+    "description": "One click: a private synthetic workspace (own primary tenant, own faults) and a signed-in owner session.",
+    "operationId": "create_sandbox_api_v1_sandbox_post",
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Create Sandbox",
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/audit": {
+   "get": {
+    "operationId": "list_audit_api_v1_workspaces__workspace_id__audit_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Audit",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/audit/verify": {
+   "get": {
+    "operationId": "verify_chain_api_v1_workspaces__workspace_id__audit_verify_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChainStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verify Chain",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/demo": {
+   "get": {
+    "operationId": "demo_get_api_v1_workspaces__workspace_id__demo_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Demo Get",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/demo/burst": {
+   "post": {
+    "description": "Submit N synthetic bookings through the real intake path (same validation, hash and commit).",
+    "operationId": "demo_burst_api_v1_workspaces__workspace_id__demo_burst_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemoBurst"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/IntentRow"
+         },
+         "title": "Response Demo Burst Api V1 Workspaces  Workspace Id  Demo Burst Post",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Demo Burst",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/demo/fault": {
+   "post": {
+    "operationId": "demo_fault_api_v1_workspaces__workspace_id__demo_fault_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemoFault"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Demo Fault",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/inbox": {
+   "get": {
+    "description": "Requests still waiting (or held for review), with the customer details an owner needs to call back.",
+    "operationId": "outage_inbox_api_v1_workspaces__workspace_id__inbox_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/InboxItem"
+         },
+         "title": "Response Outage Inbox Api V1 Workspaces  Workspace Id  Inbox Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Outage Inbox",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/incidents": {
+   "get": {
+    "operationId": "list_incidents_api_v1_workspaces__workspace_id__incidents_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 25,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IncidentPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Incidents",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/incidents/{incident_id}": {
+   "get": {
+    "operationId": "incident_detail_api_v1_workspaces__workspace_id__incidents__incident_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "incident_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Incident Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IncidentDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Incident Detail",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/incidents/{incident_id}/export": {
+   "get": {
+    "description": "Incident report (JSON or CSV) without customer PII: references, statuses and timestamps only.",
+    "operationId": "incident_export_api_v1_workspaces__workspace_id__incidents__incident_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "incident_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Incident Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "json",
+       "pattern": "^(json|csv)$",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IncidentExport"
+        }
+       },
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Incident Export",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/incidents/{incident_id}/timeline": {
+   "get": {
+    "operationId": "incident_timeline_api_v1_workspaces__workspace_id__incidents__incident_id__timeline_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "incident_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Incident Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Timeline"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Incident Timeline",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/integration": {
+   "get": {
+    "operationId": "get_integration_api_v1_workspaces__workspace_id__integration_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntegrationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Integration",
+    "tags": [
+     "workspaces"
+    ]
+   },
+   "patch": {
+    "operationId": "patch_integration_api_v1_workspaces__workspace_id__integration_patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IntegrationPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntegrationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Integration",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/integration/connection": {
+   "delete": {
+    "operationId": "disconnect_api_v1_workspaces__workspace_id__integration_connection_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Disconnect",
+    "tags": [
+     "accounts"
+    ]
+   },
+   "put": {
+    "operationId": "connect_webhook_api_v1_workspaces__workspace_id__integration_connection_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConnectionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Connect Webhook",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/integration/connection/rotate-secret": {
+   "post": {
+    "operationId": "rotate_secret_api_v1_workspaces__workspace_id__integration_connection_rotate_secret_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rotate Secret",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/integration/connection/test": {
+   "post": {
+    "operationId": "test_connection_api_v1_workspaces__workspace_id__integration_connection_test_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConnectionTest"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Test Connection",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/integration/probe": {
+   "post": {
+    "description": "Schedules an immediate probe; the worker runs it (probes never overlap per integration).",
+    "operationId": "request_probe_api_v1_workspaces__workspace_id__integration_probe_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntegrationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Request Probe",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/intents": {
+   "get": {
+    "operationId": "list_intents_api_v1_workspaces__workspace_id__intents_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "reference",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reference"
+      }
+     },
+     {
+      "in": "query",
+      "name": "window",
+      "required": false,
+      "schema": {
+       "default": "7d",
+       "title": "Window",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 25,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntentPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Intents",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/intents/{intent_id}": {
+   "get": {
+    "operationId": "intent_detail_api_v1_workspaces__workspace_id__intents__intent_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "intent_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Intent Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntentDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Intent Detail",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/intents/{intent_id}/retry": {
+   "post": {
+    "operationId": "retry_intent_api_v1_workspaces__workspace_id__intents__intent_id__retry_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "intent_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Intent Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Reason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntentRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Retry Intent",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/intents/{intent_id}/review": {
+   "post": {
+    "operationId": "review_intent_api_v1_workspaces__workspace_id__intents__intent_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "intent_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Intent Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Reason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IntentRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Review Intent",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/invites": {
+   "get": {
+    "operationId": "list_invites_api_v1_workspaces__workspace_id__invites_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/InviteOut"
+         },
+         "title": "Response List Invites Api V1 Workspaces  Workspace Id  Invites Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Invites",
+    "tags": [
+     "accounts"
+    ]
+   },
+   "post": {
+    "operationId": "create_invite_api_v1_workspaces__workspace_id__invites_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InviteCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InviteOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Invite",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/invites/{invite_id}": {
+   "delete": {
+    "operationId": "revoke_invite_api_v1_workspaces__workspace_id__invites__invite_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "invite_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Invite Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Revoke Invite",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/members": {
+   "get": {
+    "operationId": "list_members_api_v1_workspaces__workspace_id__members_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/MemberOut"
+         },
+         "title": "Response List Members Api V1 Workspaces  Workspace Id  Members Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Members",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/members/{user_id}": {
+   "delete": {
+    "operationId": "remove_member_api_v1_workspaces__workspace_id__members__user_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "User Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Member",
+    "tags": [
+     "accounts"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/notifications": {
+   "get": {
+    "operationId": "list_notifications_api_v1_workspaces__workspace_id__notifications_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NotificationOut"
+         },
+         "title": "Response List Notifications Api V1 Workspaces  Workspace Id  Notifications Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Notifications",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/overview": {
+   "get": {
+    "operationId": "overview_api_v1_workspaces__workspace_id__overview_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "window",
+      "required": false,
+      "schema": {
+       "default": "24h",
+       "title": "Window",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Overview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Overview",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/proof": {
+   "get": {
+    "operationId": "list_proofs_api_v1_workspaces__workspace_id__proof_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProofSummary"
+         },
+         "title": "Response List Proofs Api V1 Workspaces  Workspace Id  Proof Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Proofs",
+    "tags": [
+     "workspaces"
+    ]
+   },
+   "post": {
+    "operationId": "create_proof_api_v1_workspaces__workspace_id__proof_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProofCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Proof",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/proof/{report_id}": {
+   "get": {
+    "operationId": "get_proof_api_v1_workspaces__workspace_id__proof__report_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Report Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Proof",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/settings": {
+   "get": {
+    "operationId": "get_settings__api_v1_workspaces__workspace_id__settings_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceSettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Settings ",
+    "tags": [
+     "workspaces"
+    ]
+   },
+   "patch": {
+    "operationId": "patch_settings_api_v1_workspaces__workspace_id__settings_patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "workspace_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Workspace Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-csrf-token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Csrf-Token"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "ba_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ba Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WorkspaceSettingsPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceSettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Settings",
+    "tags": [
+     "workspaces"
+    ]
+   }
+  },
+  "/health/live": {
+   "get": {
+    "operationId": "live_health_live_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Live"
+   }
+  },
+  "/health/ready": {
+   "get": {
+    "operationId": "ready_health_ready_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ready"
+   }
+  }
+ }
+}

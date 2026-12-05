@@ -6,13 +6,16 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const WIDTHS = [360, 768, 1440]
-const ALL_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/verify', '/app/overview', '/app/integrations',
+const NEW_PUBLIC = ['/signup', '/pricing', '/privacy', '/terms', '/security', '/contact', '/join', '/no-such-page']
+const ALL_ROUTES = [...NEW_PUBLIC, '/', '/docs', '/login', '/b/northline', '/receipt', '/verify', '/app/overview', '/app/integrations',
   '/app/requests', '/app/requests?tab=inbox', '/app/incidents', '/app/audit', '/app/demo', '/app/proof', '/app/settings']
-const PUBLIC_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/verify']
+const PUBLIC_ROUTES = ['/', '/docs', '/login', '/b/northline', '/receipt', '/verify', ...NEW_PUBLIC]
 const APP_ROUTES = ['/app/overview', '/app/integrations', '/app/requests', '/app/requests?tab=inbox', '/app/incidents', '/app/audit',
   '/app/demo', '/app/proof', '/app/settings']
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'demo123'
 const API = process.env.API_URL ?? 'http://localhost:8080'
+/** A preferred date the intake form accepts (it rejects past dates). */
+const futureDate = (days = 14) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
 
 async function signIn(page: Page, email = 'owner@demo.businessalive.io') {
   await page.goto('/login')
@@ -134,13 +137,20 @@ test.describe('screen-reader structure', () => {
 test('mobile: workspace navigation scrolls and every item is reachable', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await signIn(page)
-  const nav = page.getByRole('navigation', { name: 'Workspace' })
-  for (const label of ['Overview', 'Requests', 'Incidents', 'Proof', 'Recovery lab', 'Integrations', 'Audit log', 'Settings']) {
-    const link = nav.getByRole('link', { name: label, exact: true })
-    await link.scrollIntoViewIfNeeded()
+  // On phones the workspace links sit behind the Menu button; each item opens its page and closes the menu.
+  const toggle = page.getByRole('button', { name: 'Menu', exact: true })
+  for (const label of ['Overview', 'Requests', 'Outages', 'Reports', 'Recovery lab', 'Setup', 'Audit log', 'Settings']) {
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const link = page.getByRole('navigation', { name: 'Workspace menu' }).getByRole('link', { name: label, exact: true })
     await link.click()
+    await expect(page.getByRole('navigation', { name: 'Workspace menu' })).toHaveCount(0)
     await expect(page.locator('h1').first()).toBeVisible()
   }
+  // Escape closes the menu without navigating.
+  await toggle.click()
+  await toggle.press('Escape')
+  await expect(page.getByRole('navigation', { name: 'Workspace menu' })).toHaveCount(0)
 })
 
 test('mobile: request drawer and reason dialog fit and work by touch', async ({ page }) => {
@@ -151,7 +161,7 @@ test('mobile: request drawer and reason dialog fit and work by touch', async ({ 
   await page.getByLabel('Full name *').fill('Mobile Drawer')
   await page.getByLabel('Email *').fill('mobile@example.com')
   await page.getByLabel('Service *').selectOption({ index: 1 })
-  await page.getByLabel('Preferred date *').fill('2027-01-20')
+  await page.getByLabel('Preferred date *').fill(futureDate())
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Send request' }).click()
   await expect(page.getByRole('heading', { name: 'Request saved' })).toBeVisible()
@@ -211,7 +221,7 @@ test('public intake saves a request and the receipt shows honest status', async 
   await page.getByLabel('Full name *').fill('E2E Customer')
   await page.getByLabel('Email *').fill('e2e@example.com')
   await page.getByLabel('Service *').selectOption({ index: 1 })
-  await page.getByLabel('Preferred date *').fill('2027-01-15')
+  await page.getByLabel('Preferred date *').fill(futureDate(10))
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Send request' }).click()
   await expect(page.getByRole('heading', { name: 'Request saved' })).toBeVisible()

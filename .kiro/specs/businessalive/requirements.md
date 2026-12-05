@@ -38,3 +38,10 @@ Full SRS: `docs/02-requirements.md`; these core EARS-style criteria are the Kiro
 - WHEN a visitor starts a sandbox THEN it SHALL be isolated from other tenants, rate limited, and unusable after it expires.
 - WHEN impact is shown THEN it SHALL use the owner's entered average and be labelled an estimate.
 - WHERE email alerts are not configured or the workspace is a sandbox THEN no email SHALL be sent.
+
+## Requirement 6: real accounts and connections (ADR-0005)
+- WHEN a business signs up THEN the system SHALL create a non-demo workspace with an owner, a live request form and an inbox-only connection, and SHALL refuse an email that already has an account.
+- WHEN an owner connects a webhook THEN the address SHALL be https on port 443 or 8443 and resolve only to public addresses, checked again before every request; redirects SHALL NOT be followed.
+- WHEN a request is relayed to a webhook THEN it SHALL carry an HMAC-SHA256 signature and the request ID as Idempotency-Key, and a 2xx reply SHALL be the only success.
+- WHEN an owner invites a teammate THEN the link SHALL be single use, expire after 7 days, and only its hash SHALL be stored.
+- WHEN a member is removed or changes their password THEN their other sessions SHALL end.

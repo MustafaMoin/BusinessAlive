@@ -55,8 +55,14 @@ tick on Vercel every minute. Kiro also deployed the Vercel projects with the Ver
 Secrets were generated locally and never shown in chat or committed.
 
 ## 7. Architecture decisions recorded with Kiro
-`docs/adr/0001`–`0004`: local stores and schema, API contract deviations, the proof/sandbox/chaos features, and free
-hosting with a scheduled tick.
+`docs/adr/0001`–`0005`: local stores and schema, API contract deviations, the proof/sandbox/chaos features, free
+hosting with a scheduled tick, and real accounts with a webhook connector and team invites.
+
+## 8. Product audit and the move from demo to product
+After the hackathon deadline was missed, the owner asked for a QA-style audit. Kiro ran four sub-agent reviews (QA,
+UX, product/market, code) and reported the findings before changing anything. The owner approved three phases: bug
+fixes, product UI and real features. Kiro then wrote ADR-0005, added Requirement 6 and tasks 23–26 to the spec, built
+the backend with integration and property tests first, then the UI with Playwright tests (`apps/web/e2e/accounts.spec.ts`).
 
 ## What Kiro did not do
 - It did not create accounts, buy anything or change DNS. The owner did those in their own dashboards.

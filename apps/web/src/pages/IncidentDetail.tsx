@@ -62,9 +62,11 @@ export default function IncidentDetail() {
   const navigate = useNavigate()
   // Poll only while the incident is still open; a closed incident's history does not change.
   const detail = useQuery({ queryKey: ['incident', ws, incidentId], queryFn: () => api.getIncident(ws, incidentId), enabled: !!ws,
+    retry: (n, e) => ![404, 422].includes((e as { status?: number }).status ?? 0) && n < 2,
     refetchInterval: (q) => (q.state.data?.incident.closed_at || q.state.error ? false : 10000) })
   const closed = !!detail.data?.incident.closed_at
-  const tlq = useQuery({ queryKey: ['timeline', ws, incidentId], queryFn: () => api.getTimeline(ws, incidentId), enabled: !!ws,
+  const tlq = useQuery({ queryKey: ['timeline', ws, incidentId], queryFn: () => api.getTimeline(ws, incidentId), enabled: !!ws && !detail.isError,
+    retry: (n, e) => ![404, 422].includes((e as { status?: number }).status ?? 0) && n < 2,
     refetchInterval: (q) => (closed || q.state.error ? false : 10000) })
   const tl = tlq.data
   const [t, setT] = useState<number | null>(null)
@@ -96,17 +98,27 @@ export default function IncidentDetail() {
     return e.sort((a, b) => ms(a.at) - ms(b.at))
   }, [tl])
   const inc = detail.data?.incident
+  const status = (detail.error as { status?: number } | null)?.status
+  if (status === 404 || status === 422) {
+    return (
+      <div className="empty-state">
+        <h1 className="empty-state-title">Outage not found</h1>
+        <p className="empty-state-description">This outage does not exist in your workspace. The link may be old or mistyped.</p>
+        <Link className="btn btn-ink" to="/app/incidents">See all outages</Link>
+      </div>
+    )
+  }
 
   return (
     <div>
-      <p><Link to="/app/incidents">← All incidents</Link></p>
+      <p><Link to="/app/incidents">← All outages</Link></p>
       <header className="ph">
         <div>
           <p className="eyebrow">Outage time machine</p>
           <h1>Replay the <em>outage.</em></h1>
           {inc && <p className="lede">Opened {formatDateTime(inc.opened_at)} · <span className={`pill ${STATUS_PILL[inc.status] ?? 'pill-quiet'}`}>{inc.status.replace(/_/g, ' ').toLowerCase()}</span></p>}
         </div>
-        {canOperate && (
+        {canOperate && inc && (
           <div className="ph-actions">
             <button className="btn btn-ink" onClick={() => proof.mutate()} disabled={proof.isPending}>
               {proof.isPending ? 'Signing…' : 'Generate signed proof'}
@@ -117,7 +129,7 @@ export default function IncidentDetail() {
       {proof.isError && <div className="alert alert-error" role="alert">{(proof.error as Error).message}</div>}
 
       {tlq.isLoading ? <div className="sk" style={{ height: 260 }} /> : tlq.isError || !tl ? (
-        <div className="alert alert-error" role="alert">Could not load the timeline.</div>
+        <div className="alert alert-error" role="alert">Could not load the timeline. <button className="btn btn-ghost" onClick={() => tlq.refetch()}>Try again</button></div>
       ) : (
         <>
           <section className="panel-dark" aria-labelledby="tm-title">

@@ -85,6 +85,11 @@ def main():
                              f"{', '.join(sorted(r - c)) or '—'} |")
     if not diffs:
         lines.append("| — | — | none | none |")
+    lines += ["", "The contract is the P0 baseline; every contract operation exists at runtime. Additions are described in",
+              "ADR-0002, ADR-0003 and ADR-0005, and the full runtime spec is written to `contracts/openapi.runtime.json`."]
+    with open(os.path.join(ROOT, "contracts", "openapi.runtime.json"), "w", encoding="utf-8") as f:
+        json.dump(runtime, f, indent=1, sort_keys=True)
+        f.write("\n")
     out = os.path.join(ROOT, "docs", "evidence-openapi-diff.md")
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

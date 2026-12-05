@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { markSandboxEnded } from '../hooks/useSandboxEnded'
-import { SiteFooter, Wordmark } from './Brand'
+import { SiteFooter, Wordmark, usePageTitle } from './Brand'
 
 function timeLeft(iso: string) {
   const ms = new Date(iso).getTime() - Date.now()
@@ -12,11 +12,19 @@ function timeLeft(iso: string) {
   return h > 0 ? `${h} h ${m} min left` : `${m} min left`
 }
 
+const TITLES: Record<string, string> = {
+  overview: 'Overview', requests: 'Requests', incidents: 'Outages', proof: 'Reports', demo: 'Recovery lab',
+  integrations: 'Setup', audit: 'Audit log', settings: 'Settings',
+}
+
 export default function Layout() {
   const { user, logout, canOperate } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const section = location.pathname.split('/')[2] ?? 'overview'
+  usePageTitle(TITLES[section] ?? 'Workspace')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const menuWrap = useRef<HTMLDivElement>(null)
   useEffect(() => {  // close the account menu on a click or tap outside it
@@ -26,7 +34,7 @@ export default function Layout() {
     return () => document.removeEventListener('pointerdown', onDown)
   }, [menuOpen])
 
-  useEffect(() => setMenuOpen(false), [location.pathname])
+  useEffect(() => { setMenuOpen(false); setNavOpen(false) }, [location.pathname, location.search])
   // Live sandbox countdown; at zero the workspace is replaced by the 'sandbox ended' screen.
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -42,10 +50,10 @@ export default function Layout() {
   const navItems = [
     { to: '/app/overview', label: 'Overview', show: true },
     { to: '/app/requests', label: 'Requests', show: true },
-    { to: '/app/incidents', label: 'Incidents', show: true },
-    { to: '/app/proof', label: 'Proof', show: true },
+    { to: '/app/incidents', label: 'Outages', show: true },
+    { to: '/app/proof', label: 'Reports', show: true },
     { to: '/app/demo', label: 'Recovery lab', show: !!user?.demo && canOperate },
-    { to: '/app/integrations', label: 'Integrations', show: true },
+    { to: '/app/integrations', label: 'Setup', show: true },
     { to: '/app/audit', label: 'Audit log', show: canOperate },
     { to: '/app/settings', label: 'Settings', show: true },
   ].filter((i) => i.show)
@@ -70,6 +78,11 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <span className="topbar-spacer" />
+        <button className="menu-toggle" aria-expanded={navOpen} aria-controls="mobile-nav" onClick={() => setNavOpen(!navOpen)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setNavOpen(false) }}>
+          <span aria-hidden="true">{navOpen ? '✕' : '☰'}</span> Menu
+        </button>
         <div ref={menuWrap} style={{ position: 'relative' }} onKeyDown={(e) => { if (e.key === 'Escape' && menuOpen) closeMenu() }}>
           <button ref={menuButton} className="ws-chip" onClick={() => setMenuOpen(!menuOpen)}
                   aria-expanded={menuOpen} aria-controls="ws-menu">
@@ -79,11 +92,16 @@ export default function Layout() {
           </button>
           {menuOpen && (
             <div id="ws-menu" className="modal" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 8,
-              minWidth: 240, padding: 8, zIndex: 100, border: '1px solid var(--color-border)' }}>
+              minWidth: 250, padding: 8, zIndex: 100, border: '1px solid var(--color-border)' }}>
               <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)' }}>
                 <div style={{ fontWeight: 500, wordBreak: 'break-all' }}>{user?.sandbox ? 'Sandbox owner' : user?.email}</div>
                 <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{user?.workspace_name} · {user?.role}</div>
               </div>
+              {!user?.sandbox && (
+                <Link className="btn btn-ghost" style={{ width: '100%', justifyContent: 'flex-start' }} to="/app/settings">
+                  Account and team
+                </Link>
+              )}
               <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--color-danger)' }}
                       onClick={async () => { await logout(); navigate('/login') }} autoFocus>
                 {user?.sandbox ? 'Leave sandbox (cannot be reopened)' : 'Sign out'}
@@ -92,6 +110,14 @@ export default function Layout() {
           )}
         </div>
       </header>
+      {navOpen && (
+        <nav id="mobile-nav" className="mobile-nav" aria-label="Workspace menu">
+          {navItems.map((item) => (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : '')}
+                     onClick={() => setNavOpen(false)}>{item.label}</NavLink>
+          ))}
+        </nav>
+      )}
       <main className="main" id="main" tabIndex={-1}>
         {user?.sandbox && user.expires_at ? (
           <div className="sandbox-strip" role="note">

@@ -1,4 +1,7 @@
 import { markSandboxEnded } from '../hooks/useSandboxEnded'
+
+/** Fired when a signed-in workspace call answers 401 (session expired or revoked). */
+export const SESSION_ENDED_EVENT = 'ba:session-ended'
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 export type Health = 'UNKNOWN' | 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'RECOVERING'
@@ -13,12 +16,20 @@ export interface Session {
 export interface PublicBusiness { name: string; slug: string; health: Health; enabled: boolean; services: string[]; notice_version: string }
 export interface IntakeAck { reference: string; status: IntentStatus; received_at: string; message: string; receipt_token: string }
 export interface Receipt { reference: string; status: IntentStatus; received_at: string; message: string }
-export interface Integration { id: string; name: string; enabled: boolean; health: Health; last_probe_at: string | null }
+export type ConnectionKind = 'demo_adapter' | 'webhook' | 'inbox'
+export interface Integration { id: string; name: string; enabled: boolean; health: Health; last_probe_at: string | null;
+  kind: ConnectionKind; webhook_url: string | null; health_url: string | null }
+export interface ConnectionOut { integration: Integration; signing_secret: string | null }
+export interface ConnectionTest { ok: boolean; status_code: number | null; message: string }
+export interface Member { user_id: string; email: string; role: Role; you: boolean }
+export interface Invite { id: string; role: Role; created_at: string; expires_at: string;
+  state: 'pending' | 'accepted' | 'revoked' | 'expired'; link: string | null }
 export interface Overview {
   health: Health; last_probe_at: string | null; accepted: number; delivered: number; pending: number
   needs_review: number; reviewed: number; oldest_pending_seconds: number | null; window_start: string; window_end: string
 }
-export interface IntentRow { id: string; kind: string; status: IntentStatus; created_at: string; attempts: number; primary_id: string | null }
+export interface IntentRow { id: string; kind: string; status: IntentStatus; created_at: string; attempts: number; primary_id: string | null;
+  customer?: { name?: string; service?: string; preferred_date?: string; subject?: string; item_reference?: string } | null }
 export interface Attempt { attempt_no: number; started_at: string; result: string; error_code: string | null }
 export interface IntentDetail { record: IntentRow; attempts: Attempt[]; payload: Record<string, unknown> | null; last_error_code: string | null; review_reason: string | null }
 export interface Page<T> { items: T[]; next_cursor: string | null }
@@ -30,6 +41,7 @@ export type DemoMode = 'offline' | 'restore' | 'drop_next_response' | 'conflict_
 export interface WorkspaceSettings {
   name: string; slug: string; demo: boolean; sandbox: boolean; expires_at: string | null
   avg_request_value_cents: number | null; currency: string; alert_email: string | null; email_provider_configured: boolean
+  services: string[]; plan: string
 }
 export interface ProofCheck { id: string; label: string; result: 'pass' | 'fail' | 'not_verifiable' }
 export interface ProofReport {
@@ -81,6 +93,7 @@ async function request<T>(path: string, init: RequestInit = {}, write = false): 
     const err = body?.error ?? {}
     if (response.status === 410 && err.code === 'SANDBOX_EXPIRED' && path.startsWith('/api/v1/workspaces/')
         || response.status === 410 && path === '/api/v1/auth/session') markSandboxEnded()
+    if (response.status === 401 && path.startsWith('/api/v1/workspaces/')) window.dispatchEvent(new Event(SESSION_ENDED_EVENT))
     throw new ApiError(response.status, err.code ?? 'UNKNOWN', err.message ?? 'Something went wrong.')
   }
   if (response.status === 204) return undefined as T
@@ -162,4 +175,35 @@ export const api = {
   getDemo: (id: string) => request<DemoState>(`${ws(id)}/demo`),
   setDemoFault: (id: string, mode: DemoMode) =>
     request<DemoState>(`${ws(id)}/demo/fault`, { method: 'POST', body: JSON.stringify({ mode }) }, true),
+
+  // --- accounts (ADR-0005) ---
+  async signup(body: { email: string; password: string; business_name: string }) {
+    const s = await request<Session>('/api/v1/auth/signup', { method: 'POST', body: JSON.stringify(body),
+      headers: { 'X-Requested-With': 'businessalive' } })
+    csrfToken = s.csrf_token
+    return s
+  },
+  invitePreview: (token: string) =>
+    request<{ workspace_name: string; role: Role }>('/api/v1/auth/invite-preview', { method: 'POST', body: JSON.stringify({ token }) }),
+  async acceptInvite(body: { token: string; email: string; password: string }) {
+    const s = await request<Session>('/api/v1/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) })
+    csrfToken = s.csrf_token
+    return s
+  },
+  changePassword: (current_password: string, new_password: string) =>
+    request<void>('/api/v1/auth/password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) }, true),
+  getMembers: (id: string) => request<Member[]>(`${ws(id)}/members`),
+  removeMember: (id: string, userId: string) => request<void>(`${ws(id)}/members/${userId}`, { method: 'DELETE' }, true),
+  getInvites: (id: string) => request<Invite[]>(`${ws(id)}/invites`),
+  createInvite: (id: string, role: Role) =>
+    request<Invite>(`${ws(id)}/invites`, { method: 'POST', body: JSON.stringify({ role }) }, true),
+  revokeInvite: (id: string, inviteId: string) => request<void>(`${ws(id)}/invites/${inviteId}`, { method: 'DELETE' }, true),
+  connectWebhook: (id: string, webhook_url: string, health_url?: string) =>
+    request<ConnectionOut>(`${ws(id)}/integration/connection`, { method: 'PUT',
+      body: JSON.stringify(health_url ? { webhook_url, health_url } : { webhook_url }) }, true),
+  disconnect: (id: string) => request<ConnectionOut>(`${ws(id)}/integration/connection`, { method: 'DELETE' }, true),
+  rotateSecret: (id: string) =>
+    request<ConnectionOut>(`${ws(id)}/integration/connection/rotate-secret`, { method: 'POST' }, true),
+  testConnection: (id: string) =>
+    request<ConnectionTest>(`${ws(id)}/integration/connection/test`, { method: 'POST' }, true),
 }

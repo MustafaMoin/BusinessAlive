@@ -2,15 +2,18 @@
 
 **Keep taking booking requests when your booking system is down, and prove that none were lost.**
 
-Live demo: **https://businessalive.tech** · API: `https://api.businessalive.tech` · Built with Kiro for Kiroween 2026 (Frankenstein)
+Live: **https://businessalive.tech** (public beta, free) · API: `https://api.businessalive.tech` · Built with Kiro
 
 When a small business's booking system fails, customers usually meet an error page and leave. BusinessAlive sits in
 front of that system. It saves each customer request in its own store, passes it on **exactly once** when the system
 is back, and closes the outage with a **digitally signed report** that anyone can check. It does not confirm
 bookings, take payments or promise uptime, and it says so to the customer.
 
-## Try it in 2 minutes (judges)
-No account is needed.
+## Get started
+- **Use it for your business:** sign up at https://businessalive.tech/signup. You get a live request form at once
+  (`/b/<your-business>`), an inbox for saved requests, team invites, and a Setup page to connect your booking system
+  with a signed webhook (spec in `docs/adr/0005-real-accounts-webhooks-team.md` and `/docs` in the app).
+- **Try it without an account (2 minutes):**
 1. Open **https://businessalive.tech** and press **Break it yourself**. You get a private sandbox with its own demo
    booking system for 24 hours.
 2. In the **Recovery lab**, follow the 7-step mission:
@@ -22,7 +25,7 @@ No account is needed.
 
 On the free hosted demo the worker runs once a minute, so detecting the outage and the recovery takes about
 3 minutes each (about 30 s on Docker, where it runs every 10 s). Demo accounts for the shared "Northline Studio"
-workspace are provided privately on Devpost.
+workspace are shared privately on request.
 
 ## What it does
 | Feature | What you see | Where it lives |
@@ -37,6 +40,8 @@ workspace are provided privately on Devpost.
 | Outage inbox | Mobile list of waiting customers with a call-back link | `/app/requests?tab=inbox` |
 | Impact estimate | Saved requests × the owner's own average value, labelled as an estimate | Settings + proof report |
 | Embeddable notice | One script tag shows a "leave your request" bar on the merchant's site only while it is down | `apps/web/public/embed.js` |
+| Accounts and team | Self-service signup, single-use invite links (7 days, hash stored), member removal, password change | `services/continuity/app/api/v1/accounts.py` |
+| Webhook connector | Signed POST (HMAC-SHA256) with `Idempotency-Key`; https/public-address checks before every request | `services/continuity/app/core/webhook.py` |
 | Roles and security | Owner / operator / viewer, CSRF, Argon2 passwords, rate limits, body size limits, tenant isolation | `services/continuity/app/api` |
 
 ## Why "Frankenstein"
@@ -62,8 +67,8 @@ Decisions are recorded in `docs/adr/` (ADR-0004 covers the free hosting trade-of
 ## Evidence
 | Check | Result | Output |
 |---|---|---|
-| Backend tests (property + integration, real Postgres, real primary process killed and restarted) | 56 passed | `docs/evidence-pytest.txt` |
-| Browser tests (axe WCAG 2.2 AA at 320–1440 px, 200% zoom, keyboard, full sandbox mission) | 114 passed | `docs/evidence-ui.txt` |
+| Backend tests (property + integration, real Postgres, real primary process killed and restarted) | 84 passed | `docs/evidence-pytest.txt` |
+| Browser tests (axe WCAG 2.2 AA at 320–1440 px, 200% zoom, keyboard, full sandbox mission) | 173 of 174 passed in one run; the failure was the local signup rate limit, passed on rerun | `docs/evidence-ui.txt` |
 | Live walkthrough: sandbox → outage → recovery → proof → verify → tamper rejected | PASS | `docs/evidence-lab-walkthrough.txt` |
 | Platform audit (security, correctness, UI/UX) with fixes and open items | — | `docs/audit-2026-12-03.md` |
 
@@ -108,14 +113,17 @@ pip install pytest pytest-asyncio hypothesis aiosqlite pyyaml
 docker compose --env-file .env.docker --profile test up -d test-db
 $env:TEST_DATABASE_URL='postgresql+asyncpg://test:test@127.0.0.1:55433/test'
 python -m pytest -v                         # backend (~1 min)
-cd apps/web; npx playwright test; cd ../..  # browser (needs the Docker stack on :3000, uses installed Chrome)
+cd apps/web; npx playwright test; cd ../..  # browser (needs the Docker stack on :3000, uses installed Chrome;
+                                            # start it with SANDBOX_PER_IP_PER_HOUR=50 and SIGNUP_PER_IP_PER_HOUR=50 for repeat runs)
 python scripts/smoke_lab.py                 # live walkthrough (add --api https://api.businessalive.tech for production)
 python scripts/secret_scan.py               # no secrets in tracked files
 ```
 
 ## Honest scope
-- This is a demo build with sample data. It does not guarantee uptime, and a saved request is not a confirmed booking.
-- It works with booking systems that expose a duplicate-safe adapter (see `/docs` in the app).
+- Public beta. It does not guarantee uptime, and a saved request is not a confirmed booking. Billing is not built:
+  every account is on the free plan and paid plans are marked planned. No email verification or password-reset email yet.
+- It relays to booking systems that accept a signed webhook and treat a repeated `Idempotency-Key` as the same request.
+  Without a connection, requests stay in the inbox for staff. Native connectors for specific platforms are not built.
 - The free hosted demo checks once a minute, and its demo primary shares the Supabase instance (separate schema), so
   it does not claim independent failure domains. Email alerts need a verified sending domain and are off.
 - Open items: `docs/audit-2026-12-03.md` (Open section) and `IMPLEMENTATION_STATUS.md`.

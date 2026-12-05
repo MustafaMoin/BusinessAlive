@@ -54,3 +54,30 @@ def test_secret_box_round_trip():
     sealed = webhook.seal(s)
     assert s not in sealed and webhook.unseal(sealed) == s
     assert webhook.unseal("not-a-token") is None
+
+
+def _docs_verify(raw_body: bytes, header: str, secret: str, now: float, tolerance=300) -> bool:
+    """Copy of the receiver check published on /docs (apps/web/src/pages/Docs.tsx, VERIFY)."""
+    parts = dict(p.split("=", 1) for p in header.split(","))
+    t, sig = int(parts["t"]), parts["v1"]
+    if abs(now - t) > tolerance:
+        return False
+    expected = hmac.new(secret.encode(), f"{t}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig)
+
+
+from hypothesis import given, settings, strategies as st  # noqa: E402
+
+
+@settings(max_examples=200, deadline=None)
+@given(body=st.binary(max_size=2048), secret=st.text(min_size=8, max_size=64), flip=st.integers(min_value=0, max_value=2047))
+def test_documented_verifier_accepts_real_signatures_and_rejects_changes(body, secret, flip):
+    ts = 1_765_000_000
+    header = webhook.sign(secret, body, ts)
+    assert _docs_verify(body, header, secret, now=ts + 10)
+    assert not _docs_verify(body, header, secret, now=ts + 301)      # replayed too late
+    assert not _docs_verify(body, header, secret + "x", now=ts)       # wrong secret
+    if body:
+        i = flip % len(body)
+        changed = body[:i] + bytes([body[i] ^ 1]) + body[i + 1:]
+        assert not _docs_verify(changed, header, secret, now=ts)      # any changed byte fails

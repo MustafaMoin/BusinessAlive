@@ -1,4 +1,5 @@
-import { describeAudit } from '../lib/describe'
+import { describeAudit, formatDateTime } from '../lib/describe'
+import Onboarding from '../components/Onboarding'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -23,7 +24,7 @@ const fmtAge = (s: number | null) =>
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })
 
 export default function Overview() {
-  const { user, canOperate } = useAuth()
+  const { user, canOperate, isOwner } = useAuth()
   const [window, setWindow] = useState('24h')
   const ws = user?.workspace_id ?? ''
 
@@ -41,6 +42,7 @@ export default function Overview() {
 
   const o = overview.data
   const health = o?.health ?? integration.data?.health ?? 'UNKNOWN'
+  const notConnected = integration.data?.kind === 'inbox'
   const rows = [
     { label: 'Requests accepted', hint: 'Saved by BusinessAlive', v: o?.accepted },
     { label: 'Awaiting delivery', hint: 'Pending, delivering or retry scheduled', v: o?.pending },
@@ -51,17 +53,20 @@ export default function Overview() {
 
   return (
     <div className="studio">
+      {user && !user.demo && canOperate && <Onboarding ws={ws} slug={user.workspace_slug} isOwner={isOwner} />}
       <div className="studio-head">
         <div>
           <p className="eyebrow">Overview</p>
           <h1 className="editorial-title" style={{ fontSize: 'clamp(40px, 6vw, 76px)', margin: '16px 0 18px' }}>
-            Business, <em>uninterrupted.</em>
+            {notConnected ? <>Requests are <em>being saved.</em></> : <>Business, <em>uninterrupted.</em></>}
           </h1>
-          <p className="lede">Observed state for {user?.workspace_name}, updates every 5 seconds.</p>
+          <p className="lede">{notConnected
+            ? 'Your request form is live. Connect your booking system to deliver requests automatically.'
+            : `Live status for ${user?.workspace_name}. Updates every 5 seconds.`}</p>
         </div>
         <div className="studio-readout">
-          <p className="mono">BOOKING SYSTEM / {health}</p>
-          <p className="mono">LAST CHECK / {o?.last_probe_at ? fmtTime(o.last_probe_at) : 'NONE'}</p>
+          <p className="mono">BOOKING SYSTEM / {notConnected ? 'NOT CONNECTED' : health}</p>
+          {!notConnected && <p className="mono">LAST CHECK / {o?.last_probe_at ? fmtTime(o.last_probe_at) : 'NONE'}</p>}
           <label>
             <span className="sr-only">Metrics window</span>
             <select className="input select" value={window} onChange={(e) => setWindow(e.target.value)} aria-label="Metrics window">
@@ -132,7 +137,7 @@ export default function Overview() {
             <ol className="ruled-list">
               {chronicle.data.map((e, i) => (
                 <li key={e.at + i}>
-                  <time dateTime={e.at}>{fmtTime(e.at)}</time>
+                  <time dateTime={e.at}>{formatDateTime(e.at)}</time>
                   <div><strong>{e.title}</strong><p className="text-sm">{e.sub}</p></div>
                 </li>
               ))}

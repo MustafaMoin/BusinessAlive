@@ -1,7 +1,7 @@
 import { PublicHeader, SiteFooter } from '../components/Brand'
 
 const SECTIONS = [
-  ['overview', 'Overview'], ['scope', 'Scope'], ['adapter', 'Adapter contract'], ['intake', 'Public intake API'],
+  ['overview', 'Overview'], ['scope', 'Scope'], ['webhook', 'Webhook connector'], ['adapter', 'Adapter contract'], ['intake', 'Public intake API'],
   ['receipt', 'Receipts'], ['lifecycle', 'Request lifecycle'], ['demo', 'Demo walkthrough'], ['limits', 'Limitations'],
 ]
 
@@ -43,6 +43,34 @@ Authorization: Bearer <per-integration adapter secret>
 409  same external_intent_id seen with a different hash, or a business rejection  -> held for review
 5xx / 429 / timeout                                                                  -> retried later, same ID`
 
+const WEBHOOK = `POST https://your-booking-system.com/businessalive
+Content-Type: application/json
+Idempotency-Key: 592281cb-817f-48a4-addc-e49882fa7cef      # the request ID, identical on every retry
+BusinessAlive-Signature: t=1765000000,v1=5f2c...e81a        # HMAC-SHA256 of "<t>.<raw body>" with your signing secret
+
+{
+  "id": "592281cb-817f-48a4-addc-e49882fa7cef",
+  "type": "request.received",
+  "kind": "booking",
+  "received_at": "2026-12-03T03:01:39Z",
+  "payload_hash": "<sha256 hex>",
+  "data": { "name": "Asha Rao", "email": "asha@example.com", "service": "Consultation", "preferred_date": "2026-12-20", ... }
+}
+
+2xx                     delivered (an "id" or "booking_id" in your JSON reply is kept as your reference)
+408 / 429 / 5xx / timeout  retried later with the same Idempotency-Key
+other 4xx               not retried; the request waits in the inbox for your team`
+
+const VERIFY = `import hmac, hashlib, time
+
+def verify(raw_body: bytes, header: str, secret: str, tolerance=300) -> bool:
+    parts = dict(p.split("=", 1) for p in header.split(","))
+    t, sig = int(parts["t"]), parts["v1"]
+    if abs(time.time() - t) > tolerance:
+        return False
+    expected = hmac.new(secret.encode(), f"{t}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig)`
+
 const HASH = `canonical = {"integration_id": str(integration_id), "payload": normalize(payload)}
 # normalize: strings NFC + trimmed, keys sorted, no floats
 sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))`
@@ -62,7 +90,7 @@ export default function Docs() {
 
         <main id="main" className="docs-content">
           <section id="overview">
-            <p className="eyebrow">Documentation · P0</p>
+            <p className="eyebrow">Documentation</p>
             <h1 className="editorial-title" style={{ fontSize: 'clamp(36px, 5vw, 60px)', margin: '12px 0 20px' }}>
               Record first. <em>Deliver second.</em>
             </h1>
@@ -82,9 +110,24 @@ export default function Docs() {
             </ul>
           </section>
 
+          <section id="webhook">
+            <h2>Webhook connector</h2>
+            <p>Connect your booking system on the Setup page. BusinessAlive sends each saved request to your webhook address as a signed POST, and checks the health address (or the webhook address) to detect outages. While your system is down, requests wait and are sent once it answers again.</p>
+            <pre className="code-block" tabIndex={0} aria-label="Webhook request and responses">{WEBHOOK}</pre>
+            <h3>Verify the signature</h3>
+            <p>Use the raw request body, before any JSON parsing. The signing secret is shown once on the Setup page; you can create a new one there at any time.</p>
+            <pre className="code-block" tabIndex={0} aria-label="Signature check in Python">{VERIFY}</pre>
+            <h3>Rules your endpoint must follow</h3>
+            <ol>
+              <li>Treat a repeated <code>Idempotency-Key</code> as the same request: store it once and return the same answer.</li>
+              <li>Answer 2xx only after you have stored the request.</li>
+              <li>Addresses must be public HTTPS on port 443 or 8443. Redirects are not followed, and replies over 64 KB are cut off.</li>
+            </ol>
+          </section>
+
           <section id="adapter">
             <h2>Adapter contract</h2>
-            <p>Your primary system needs one idempotent endpoint and a health check. The address is fixed in server configuration; BusinessAlive only checks the address you configure.</p>
+            <p>The adapter is the protocol used by the demo booking system in the Recovery lab. Your primary system needs one idempotent endpoint and a health check. The address is fixed in server configuration; BusinessAlive only checks the address you configure.</p>
             <pre className="code-block" tabIndex={0} aria-label="Adapter request and responses">{ADAPTER}</pre>
             <p><code>GET /internal/v1/health</code> must answer <code>200 {'{"status":"ok"}'}</code>. Anything else (non-200, timeout over 3 s, bad body) counts as unhealthy.</p>
             <h3>Rules your adapter must follow</h3>
@@ -137,7 +180,8 @@ export default function Docs() {
           <section id="limits">
             <h2>Limitations</h2>
             <ul>
-              <li>One integration per workspace; no team management or policy editing yet.</li>
+              <li>One connection per workspace. Outage thresholds are fixed and cannot be edited yet.</li>
+              <li>No native connectors for specific booking platforms yet; use the webhook.</li>
               <li>Rate limiting is per API process.</li>
               <li>Both stores running on one machine is not independent hosting. Real separation needs separate infrastructure.</li>
               <li>If both BusinessAlive and the primary are down, requests cannot be saved, and the form says so.</li>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
 /** Original pulse mark (design/brand-mark.svg): ink disc, faint signal orbit, lime heartbeat. */
@@ -40,10 +41,21 @@ export function Wordmark({ to = '/', tone = 'light' }: { to?: string; tone?: 'li
   )
 }
 
-/** Header for public pages (landing, docs, login, verify). */
+/** Sets the document title for the current page ("Pricing · BusinessAlive"). */
+export function usePageTitle(title: string) {
+  useEffect(() => {
+    document.title = title ? `${title} · BusinessAlive` : 'BusinessAlive: keep taking bookings when your booking system is down'
+    // Canonical URL for public pages always points at the apex host, without query or hash.
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (link) link.href = `https://businessalive.tech${window.location.pathname}`
+  }, [title])
+}
+
+/** Header for public pages. */
 export function PublicHeader() {
   const links = [
-    { to: '/docs', label: 'Documentation' },
+    { to: '/pricing', label: 'Pricing' },
+    { to: '/docs', label: 'Docs' },
     { to: '/verify', label: 'Verify a report' },
     { to: '/login', label: 'Sign in' },
   ]
@@ -52,12 +64,13 @@ export function PublicHeader() {
       <Wordmark />
       <nav className="topnav" aria-label="Main">
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.to === '/'} className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}>
+          <NavLink key={l.to} to={l.to} className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}>
             {l.label}
           </NavLink>
         ))}
       </nav>
       <span className="topbar-spacer" />
+      <Link to="/signup" className="btn btn-ink topbar-cta">Start free</Link>
     </header>
   )
 }
@@ -65,8 +78,20 @@ export function PublicHeader() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <span className="site-footer-brand"><Logotype size={15} /> <span>/ built for continuity</span></span>
-      <span>Demo build · sample data · no uptime guarantee</span>
+      <div className="site-footer-brand">
+        <Logotype size={15} />
+        <span>Keeps booking requests safe when your system is down.</span>
+      </div>
+      <nav className="site-footer-links" aria-label="Footer">
+        <Link to="/pricing">Pricing</Link>
+        <Link to="/docs">Docs</Link>
+        <Link to="/verify">Verify a report</Link>
+        <Link to="/security">Security</Link>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>
+        <Link to="/contact">Contact</Link>
+      </nav>
+      <span className="site-footer-meta">© {new Date().getFullYear()} BusinessAlive · Public beta</span>
     </footer>
   )
 }

@@ -29,20 +29,6 @@
       <button type="button" disabled aria-disabled="true" title="Sample shop: this widget is not connected">Check availability (sample)</button>
     </section>
   </main>
-  <script>
-    // Read the embed configuration from the preview link; defaults suit the local demo stack.
-    (function () {
-      var q = new URLSearchParams(location.search);
-      var s = document.createElement('script');
-      s.src = '/embed.js';
-      s.async = true;
-      s.setAttribute('data-slug', q.get('slug') || 'northline');
-      s.setAttribute('data-api', q.get('api') || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8080' : 'https://api.businessalive.tech'));
-      s.setAttribute('data-intake', location.origin);
-      s.setAttribute('data-target', '#booking-widget');
-      s.setAttribute('data-interval', '15');
-      document.body.appendChild(s);
-    })();
-  </script>
+  <script src="/embed-demo-loader.js"></script>
 </body>
 </html>

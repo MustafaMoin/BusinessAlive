@@ -15,6 +15,15 @@ const AUDIT: Record<string, string> = {
   'proof.generated': 'Signed proof report created',
   'sandbox.created': 'Sandbox created',
   'workspace.settings_changed': 'Workspace settings changed',
+  'workspace.created': 'Workspace created',
+  'invite.created': 'Team invitation created',
+  'invite.accepted': 'Team member joined',
+  'invite.revoked': 'Team invitation revoked',
+  'member.removed': 'Team member removed',
+  'integration.connected': 'Booking system connected',
+  'integration.disconnected': 'Booking system disconnected',
+  'integration.secret_rotated': 'Webhook signing secret replaced',
+  'user.password_changed': 'Password changed',
 }
 
 const HEALTH: Record<string, string> = { ONLINE: 'Booking system back online', OFFLINE: 'Booking system went offline',

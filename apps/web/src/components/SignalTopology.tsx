@@ -60,7 +60,7 @@ export default function SignalTopology({ health, pending, lastProbeAt, enabled =
 
         <path d="M291 150 H340 V64 H400" className="edge live" />
         <rect x="400" y="36" width="140" height="56" rx="3" className="node accent" />
-        <text x="414" y="56" className="node-kicker">01 / SAVED FIRST{live ? ` · ${pending ?? 0} WAITING` : ''}</text>
+        <text x="414" y="56" className="node-kicker">{live ? `${pending ?? 0} WAITING` : '01 / SAVED FIRST'}</text>
         <text x="414" y="78" className="node-text">Saved requests</text>
 
         <path d="M470 92 V128" className={`edge ${relayOk ? 'live' : 'paused'}`} />

@@ -12,8 +12,8 @@
 - [x] 10. Add isolated demo controls and primary read-only ledger. Verify demo role limits.
 - [x] 11. Add actual Kiro hook for targeted tests, record meaningful Kiro activity. No fabricated evidence. (`.kiro/hooks/`: secret scan on save, property tests on protocol save; KIRO_USAGE.md rewritten from evidence.)
 - [x] 12. Execute full acceptance matrix, benchmark, accessibility, secret scan, fix issues. (56 backend + 114 browser tests, `scripts/secret_scan.py`, audit in docs/audit-2026-12-03.md.)
-- [ ] 13. Deploy to verified test environment, document limits, run independent smoke test. (Vercel API + primary live and ticking; custom domains and hosted smoke test pending.)
-- [ ] 14. Prepare public repository/license, actual demo video, Devpost copy and final checklist. (Devpost copy, video script and blog/social drafts in docs/submission/; repo visibility, video recording and submission are owner actions.)
+- [x] 13. Deploy to verified test environment, document limits, run independent smoke test. (Cloudflare + Vercel + Supabase live; hosted smoke_lab PASS, docs/evidence-hosted-walkthrough.txt.)
+- [ ] 14. Prepare public repository/license, actual demo video, Devpost copy and final checklist. (Devpost copy, video script and blog/social drafts in docs/submission/; repo public, video recorded. The Kiroween 2026 entry was not submitted before the deadline; kept for the next event.)
 
 ## ADR-0003 (beyond P0, approved by the owner)
 - [x] 15. Tamper-evident audit chain (DB trigger, append-only) with SQL re-verification. Evidence: test_proof_and_lab.py.
@@ -24,4 +24,9 @@
 - [x] 20. Embed status endpoint + embed.js; alert outbox with Resend sender (sending itself unverified: no domain/key yet).
 - [x] 21. Browser test of the full sandbox mission and axe on all new routes (113 Playwright tests pass).
 - [x] 22. Deep audit of the whole platform and fixes (docs/audit-2026-12-03.md; open items listed there).
+## ADR-0005 (real product, approved by the owner)
+- [x] 23. QA fixes: shared incident window, date/name validation, customer column for staff, session expiry handling, 404 page.
+- [x] 24. Signup, invites, members, password change; webhook connector with SSRF guard and signed delivery (test_accounts.py, test_webhook_safety.py).
+- [x] 25. Product UI: landing, pricing (free now, paid plans marked planned), legal pages, Setup page, team settings, onboarding, mobile menu (accounts.spec.ts).
+- [ ] 26. Apply migration 0004 to the hosted database, redeploy, and run the hosted smoke test and a live signup.
 Do not mark tasks checked until actual evidence passes. P1/P2 remain backlog.

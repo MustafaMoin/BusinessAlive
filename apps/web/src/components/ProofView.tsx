@@ -131,7 +131,7 @@ export default function ProofView({ proof, verification, untrusted = false }:
         <h3 id={`seal-${r.report_id}`} className="proof-h">Seal</h3>
         <dl className="kv">
           <div><dt>Audit log</dt><dd>{r.audit_chain.events} entries · {r.audit_chain.intact ? 'intact' : 'BROKEN'}</dd></div>
-          <div><dt>Signed by</dt><dd>BusinessAlive · key {r.signing.key_id}</dd></div>
+          <div><dt>{untrusted && !authentic ? 'Claims to be signed with' : 'Signed by'}</dt><dd>{untrusted && !authentic ? `key ${r.signing.key_id} (not confirmed)` : `BusinessAlive · key ${r.signing.key_id}`}</dd></div>
         </dl>
         <details className="tech-details">
           <summary>Technical details</summary>

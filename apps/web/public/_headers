@@ -9,10 +9,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.businessalive.tech https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
-# The sample shop page uses an inline script to load the embed with query parameters.
-/embed-demo.html
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.businessalive.tech; frame-ancestors 'none'; object-src 'none'
+# The sample shop page loads the embed from /embed-demo-loader.js, so the site-wide policy (script-src 'self') covers it.
 
 # Merchants load this from their own sites; keep it fresh so fixes reach them quickly.
 /embed.js

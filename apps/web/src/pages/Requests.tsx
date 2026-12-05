@@ -7,6 +7,12 @@ import { api, IntentDetail, IntentRow } from '../api/client'
 import OutageInbox from '../components/OutageInbox'
 import { FileText, RefreshCw, Eye, AlertTriangle, X, ChevronLeft, ChevronRight } from 'lucide-react'
 
+const STATUS_PILL: Record<string, [string, string]> = {
+  PENDING: ['Waiting', 's-waiting'], DELIVERING: ['Sending', 's-waiting'], RETRY_WAIT: ['Retry scheduled', 's-waiting'],
+  DELIVERED: ['Delivered', 's-delivered'], NEEDS_REVIEW: ['Needs review', 's-review'], REVIEWED: ['Reviewed', 's-reviewed'],
+}
+const formatDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
 export default function Requests() {
   const { user, canOperate } = useAuth()
   const queryClient = useQueryClient()
@@ -83,15 +89,8 @@ export default function Requests() {
   }
   
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'PENDING': return <span className="badge badge-neutral">Pending</span>
-      case 'DELIVERING': return <span className="badge badge-warning">Delivering</span>
-      case 'RETRY_WAIT': return <span className="badge badge-warning">Retry Wait</span>
-      case 'DELIVERED': return <span className="badge badge-success">Delivered</span>
-      case 'NEEDS_REVIEW': return <span className="badge badge-danger">Needs Review</span>
-      case 'REVIEWED': return <span className="badge badge-neutral">Reviewed</span>
-      default: return <span className="badge badge-neutral">{status}</span>
-    }
+    const [label, cls] = STATUS_PILL[status] ?? [status, 's-reviewed']
+    return <span className={`status-pill ${cls}`}>{label}</span>
   }
   
   const tab = canOperate && params.get('tab') === 'inbox' ? 'inbox' : 'ledger'
@@ -135,11 +134,11 @@ export default function Requests() {
           aria-label="Filter by status"
         >
           <option value="">All statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="DELIVERING">Delivering</option>
-          <option value="RETRY_WAIT">Retry Wait</option>
+          <option value="PENDING">Waiting</option>
+          <option value="DELIVERING">Sending</option>
+          <option value="RETRY_WAIT">Retry scheduled</option>
           <option value="DELIVERED">Delivered</option>
-          <option value="NEEDS_REVIEW">Needs Review</option>
+          <option value="NEEDS_REVIEW">Needs review</option>
           <option value="REVIEWED">Reviewed</option>
         </select>
         
@@ -188,9 +187,10 @@ export default function Requests() {
       ) : intentsData?.items.length === 0 ? (
         <div className="empty-state">
           <FileText size={48} className="empty-state-icon" />
-          <h2 className="empty-state-title">No requests found</h2>
+          <h2 className="empty-state-title">No requests here</h2>
           <p className="empty-state-description">
-            Requests will appear here once customers submit them.
+            {statusFilter || kindFilter || reference ? 'Nothing matches these filters. Try a wider time range or clear the filters.'
+              : 'Requests appear here as soon as customers use your request form.'}
           </p>
         </div>
       ) : (
@@ -198,24 +198,27 @@ export default function Requests() {
           <table>
             <thead>
               <tr>
-                <th>Reference</th>
-                <th>Type</th>
+                {canOperate ? <th>Customer</th> : <th>Reference</th>}
+                <th>{canOperate ? 'Service' : 'Type'}</th>
+                {canOperate && <th>Preferred date</th>}
                 <th>Status</th>
-                <th>Attempts</th>
-                <th>Created</th>
-                <th>Booking ref</th>
-                <th></th>
+                <th>Received</th>
+                <th><span className="sr-only">Details</span></th>
               </tr>
             </thead>
             <tbody>
               {intentsData?.items.map((intent) => (
                 <tr key={intent.id}>
-                  <td data-label="Reference" className="mono">{intent.id.slice(0, 8)}...</td>
-                  <td data-label="Type" style={{ textTransform: 'capitalize' }}>{intent.kind}</td>
+                  {canOperate
+                    ? <td data-label="Customer"><strong>{intent.customer?.name ?? '—'}</strong>
+                        <span className="mono text-sm" style={{ display: 'block', color: 'var(--color-muted)' }}>{intent.id.slice(0, 8)}</span></td>
+                    : <td data-label="Reference" className="mono">{intent.id.slice(0, 8)}</td>}
+                  <td data-label={canOperate ? 'Service' : 'Type'} style={canOperate ? undefined : { textTransform: 'capitalize' }}>
+                    {canOperate ? (intent.customer?.service ?? intent.customer?.subject ?? intent.customer?.item_reference ?? intent.kind) : intent.kind}
+                  </td>
+                  {canOperate && <td data-label="Preferred date">{intent.customer?.preferred_date ? formatDate(intent.customer.preferred_date) : '—'}</td>}
                   <td data-label="Status">{getStatusBadge(intent.status)}</td>
-                  <td data-label="Attempts">{intent.attempts}</td>
                   <td data-label="Received">{formatDateTime(intent.created_at)}</td>
-                  <td data-label="Booking ref" className="mono">{intent.primary_id?.slice(0, 8) ?? '—'}</td>
                   <td data-label="Details">
                     <button className="btn btn-ghost" onClick={() => viewDetail(intent)}
                             aria-label={`View request ${intent.id.slice(0, 8)}`}>
@@ -236,13 +239,13 @@ export default function Requests() {
             className="btn btn-outline"
             onClick={() => setCursor('')}
           >
-            <ChevronLeft size={16} /> Newest
+            <ChevronLeft size={16} aria-hidden="true" /> Newest
           </button>
           <button 
             className="btn btn-outline"
             onClick={() => setCursor(intentsData.next_cursor ?? '')}
           >
-            Next <ChevronRight size={16} />
+            Older <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       )}

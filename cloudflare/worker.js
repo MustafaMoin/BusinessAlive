@@ -4,6 +4,12 @@
 // TICK_SECRET is a Cloudflare secret (dashboard: Settings > Variables and Secrets), never in git.
 export default {
   async fetch(request, env) {
+    // One canonical host: www.businessalive.tech -> businessalive.tech (path and query kept).
+    const url = new URL(request.url)
+    if (url.hostname === 'www.businessalive.tech') {
+      url.hostname = 'businessalive.tech'
+      return Response.redirect(url.toString(), 301)
+    }
     return env.ASSETS.fetch(request)
   },
 

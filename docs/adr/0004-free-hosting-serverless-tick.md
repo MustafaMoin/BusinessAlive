@@ -15,7 +15,7 @@ cron runs at most once a day.
 | Continuity API | Vercel Hobby, root `services/` (`services/api/index.py`, `services/vercel.json`) | Python function |
 | Worker | `Worker.run_once()` inside the tick | Same SQL, leases, fencing and idempotency as `run()` |
 | Demo primary | Separate Vercel project, root `services/primary-demo` | Own schema `primary_demo` (`PRIMARY_DB_SCHEMA`); a separate Supabase project is supported but not used yet |
-| Databases | Supabase: the existing project (continuity, schema `ba`) and a separate project (primary) | Free |
+| Databases | Supabase: one project, continuity in schema `ba`, demo primary in schema `primary_demo` | Free; the two stores share one Postgres instance |
 
 Docker Compose and the long-running worker stay the local and reference setup. Nothing in the protocol changed.
 
@@ -30,7 +30,10 @@ Docker Compose and the long-running worker stay the local and reference setup. N
 - Everything runs on hosted providers, and the demo primary currently shares the Supabase instance (separate schema,
   separate Vercel project). The demo must not claim independent failure domains; the outage demo is a real fault on
   the demo primary, not a database failure.
-- Vercel Hobby is for non-commercial use; this is a hackathon demo.
+- Rate limits (login, sandbox, signup, public intake) are kept in process memory, so on serverless each function
+  instance counts separately and a cold start resets the count. They slow casual abuse but are not a hard global cap.
+  A shared limiter (database or KV) is backlog.
+- Vercel Hobby is for non-commercial use. Paid customers need Vercel Pro or another host before billing starts.
 
 ## Evidence
 `tests/integration/test_serverless.py`: an outage recovered exactly once through `run_once()` ticks (one primary

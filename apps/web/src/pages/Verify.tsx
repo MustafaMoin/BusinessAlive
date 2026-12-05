@@ -35,7 +35,8 @@ export default function Verify() {
   const onFile = async (f: File | undefined) => {
     if (!f) return
     try {
-      const j = JSON.parse(await f.text())
+      let j: any
+      try { j = JSON.parse(await f.text()) } catch { throw new Error('This file is not a BusinessAlive signed report (it is not valid JSON).') }
       if (!j.report || !j.signature) throw new Error('This file is not a BusinessAlive signed report.')
       await check({ id: j.report.report_id, report: j.report, signature: j.signature, key_id: j.report.signing?.key_id,
                     public_key: j.public_key ?? '', share_path: `/verify/${j.report.report_id}` })
